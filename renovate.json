@@ -67,6 +67,12 @@
       "matchPackageNames": ["@changesets/cli"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "fumadocs-mdx 11 (11.10.1 is the last 11.x) hands `loader()` a source whose `files` is a function. fumadocs-core 15.8.4 dropped support for that shape and calls `files.map`, so the docs `next build` fails with `a.map is not a function` while collecting /docs/[[...slug]]. fumadocs-ui depends on an exact fumadocs-core, so the two move together. Hold both at 15.8.3 and lift this when the docs move to fumadocs-mdx 12 and fumadocs-core 16.",
+      "matchPackageNames": ["fumadocs-core", "fumadocs-ui"],
+      "allowedVersions": "<=15.8.3",
+      "groupName": "fumadocs"
     }
   ],
   "lockFileMaintenance": {

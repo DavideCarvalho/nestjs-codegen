@@ -13,8 +13,10 @@ import type { RouteDescriptor, TypeRef } from '../discovery/types.js';
  *  - Neutral IR (`bodySchema`/`querySchema`) synthesized from class-validator
  *    DTOs — renderable through ANY adapter.
  *  - Hand-written zod from `defineContract` (`bodyZodText`/`queryZodText` raw
- *    source, or `bodyZodRef`/`queryZodRef` re-exports). This is genuine zod
- *    source with no IR; it passes through verbatim only when the adapter sets
+ *    source, or `bodyZodRef`/`queryZodRef` re-exports), or the zod schema of a
+ *    `@Body({ schema })` / `@Query({ schema })` parameter (a `bodyZodRef` /
+ *    `queryZodRef` re-export from the module that declares it). This is genuine
+ *    zod source with no IR; it passes through verbatim only when the adapter sets
  *    `acceptsRawZodSource` (the zod adapter), and is skipped with a warning
  *    under any other adapter.
  *
@@ -59,11 +61,30 @@ function deriveBaseName(routeName: string): { method: string; full: string } {
   return { method, full };
 }
 
-/** Relative import specifier from outDir to a source file (no extension). */
-function relImport(outDir: string, filePath: string): string {
-  let relPath = relative(outDir, filePath).replace(/\.ts$/, '');
+/**
+ * Relative import specifier from outDir to a source file, with POSIX separators
+ * whatever the platform. A `.ts`/`.tsx` extension is dropped; `.mts`/`.cts` become
+ * `.mjs`/`.cjs`, the runtime names TypeScript resolves back to them (an
+ * extensionless specifier would not find them). Any other path is kept as is.
+ * `paths` is the platform's `node:path` (a test passes `win32`).
+ */
+export function relImport(
+  outDir: string,
+  filePath: string,
+  paths: { relative(from: string, to: string): string } = { relative },
+): string {
+  let relPath = paths
+    .relative(outDir, filePath)
+    .replace(/\\/g, '/')
+    .replace(/\.tsx?$/, '')
+    .replace(/\.([mc])ts$/, '.$1js');
   if (!relPath.startsWith('.')) relPath = `./${relPath}`;
   return relPath;
+}
+
+/** The warning for a param zod schema under a non-zod adapter. */
+function paramZodWarning(adapterName: string): string {
+  return `is a zod schema; it is re-exported only under the zod adapter, not ${adapterName}.`;
 }
 
 /** The root identifier of a ref name like `loginContract.body` → `loginContract`. */
@@ -80,12 +101,26 @@ interface FormSource {
   schema?: import('../ir/schema-node.js').SchemaModule | null;
   /** Raw zod source text (defineContract inline / synthesized). */
   zodText?: string | null;
-  /** Importable named const re-export (defineContract Path A). */
+  /** Importable named const re-export (defineContract Path A, or a param schema). */
   zodRef?: TypeRef | null;
+  /** What `zodRef` names, for the warning under a non-zod adapter. */
+  zodRefOrigin?: 'contract' | 'param';
 }
 
 function hasSource(src: FormSource): boolean {
   return !!(src.schema || src.zodText || src.zodRef);
+}
+
+/** A DTO IR, contract zod text or contract ref: the sources forms.ts has always named. */
+function hasClassicSource(src: FormSource): boolean {
+  return !!(src.schema || src.zodText || (src.zodRef && src.zodRefOrigin !== 'param'));
+}
+
+/** Whether `src` renders to an export (a param zod schema does only under the zod adapter). */
+function exportsSchema(src: FormSource, acceptsRawZod: boolean): boolean {
+  if (src.schema || src.zodText) return true;
+  if (!src.zodRef) return false;
+  return src.zodRefOrigin !== 'param' || acceptsRawZod;
 }
 
 // ---------------------------------------------------------------------------
@@ -232,6 +267,29 @@ function planNestedSchemas(entries: FormEntry[]): NestedSchemaPlan {
   return { globalSchemas, renamesByEntry };
 }
 
+/**
+ * Every top-level name `forms.ts` declares besides its imports: the per-route
+ * schema consts and types, `formSchemas`, `z`, and the hoisted nested schemas.
+ */
+function declaredNames(entries: FormEntry[], adapter: ValidationAdapter): Set<string> {
+  const names = new Set<string>(['z', 'formSchemas']);
+  for (const entry of entries) {
+    for (const [src, part] of [
+      [entry.body, 'Body'],
+      [entry.query, 'Query'],
+    ] as const) {
+      if (!src) continue;
+      names.add(`${entry.baseName}${part}Schema`);
+      names.add(`${entry.baseName}${part}`);
+      if (src.schema) {
+        for (const [name] of adapter.renderModule(src.schema).namedNestedSchemas) names.add(name);
+      }
+    }
+    for (const name of Object.keys(entry.nestedSchemas ?? {})) names.add(name);
+  }
+  return names;
+}
+
 // ---------------------------------------------------------------------------
 // Single adapter-driven forms builder
 // ---------------------------------------------------------------------------
@@ -250,37 +308,64 @@ function buildFormsFileWithAdapter(
   const acceptsRawZod = adapter.acceptsRawZodSource === true;
   const sorted = [...routes].filter((r) => r.contract).sort((a, b) => a.name.localeCompare(b.name));
 
-  // Base-name collision pass (method-only name vs full dotted name).
+  // Base-name collision pass (method-only name vs full dotted name). Routes with a
+  // DTO or contract schema are named first, among themselves, so routes whose only
+  // export is a param schema never rename them; those are named after, taking the
+  // full dotted name whenever the method name is already used.
   const methodNameCounts = new Map<string, number>();
-  const candidates: FormEntry[] = [];
+  const paramMethodCounts = new Map<string, number>();
+  const candidates: Array<FormEntry & { paramOnly: boolean }> = [];
   for (const route of sorted) {
     const cs = route.contract!.contractSource;
+    const zodRefOrigin = cs.zodRefOrigin ?? 'contract';
     const body: FormSource = {
       schema: cs.bodySchema ?? null,
       zodText: cs.bodyZodText ?? null,
       zodRef: cs.bodyZodRef ?? null,
+      zodRefOrigin,
     };
     const query: FormSource = {
       schema: cs.querySchema ?? null,
       zodText: cs.queryZodText ?? null,
       zodRef: cs.queryZodRef ?? null,
+      zodRefOrigin,
     };
-    if (!hasSource(body) && !hasSource(query)) continue;
+    // A route with only warnings (a param schema forms.ts cannot import) keeps them.
+    const skips = cs.paramSchemaSkips ?? [];
+    if (!hasSource(body) && !hasSource(query) && !cs.formWarnings?.length && !skips.length) {
+      continue;
+    }
     const { method, full } = deriveBaseName(route.name);
-    methodNameCounts.set(method, (methodNameCounts.get(method) ?? 0) + 1);
+    const classic = hasClassicSource(body) || hasClassicSource(query);
+    const paramOnly =
+      !classic && (exportsSchema(body, acceptsRawZod) || exportsSchema(query, acceptsRawZod));
+    if (classic) methodNameCounts.set(method, (methodNameCounts.get(method) ?? 0) + 1);
+    if (paramOnly) paramMethodCounts.set(method, (paramMethodCounts.get(method) ?? 0) + 1);
     candidates.push({
       routeName: route.name,
       baseName: full, // resolved below
       body: hasSource(body) ? body : undefined,
       query: hasSource(query) ? query : undefined,
       nestedSchemas: cs.formNestedSchemas ?? null,
-      warnings: cs.formWarnings ?? [],
+      // A param schema left out says why under the zod adapter; under another one
+      // the only thing to say is that it is zod.
+      warnings: [
+        ...(cs.formWarnings ?? []),
+        ...skips.map((skip) =>
+          acceptsRawZod
+            ? skip.reason
+            : `${route.name} ${skip.part} ${paramZodWarning(adapter.name)}`,
+        ),
+      ],
+      paramOnly,
     });
   }
 
-  const entries: FormEntry[] = candidates.map((c) => {
+  const entries: FormEntry[] = candidates.map(({ paramOnly, ...c }) => {
     const { method, full } = deriveBaseName(c.routeName);
-    const collision = (methodNameCounts.get(method) ?? 0) > 1;
+    const collision = paramOnly
+      ? methodNameCounts.has(method) || (paramMethodCounts.get(method) ?? 0) > 1
+      : (methodNameCounts.get(method) ?? 0) > 1;
     return { ...c, baseName: collision ? full : method };
   });
 
@@ -291,7 +376,9 @@ function buildFormsFileWithAdapter(
   const refAlias = new Map<string, string>();
   for (const entry of entries) {
     for (const src of [entry.body, entry.query]) {
-      if (src?.zodRef && !src.zodText && !src.schema) {
+      // A param schema is not rendered under a non-zod adapter, so nothing imports it.
+      const skipped = src?.zodRefOrigin === 'param' && !acceptsRawZod;
+      if (src?.zodRef && !src.zodText && !src.schema && !skipped) {
         const root = refRootIdentifier(src.zodRef.name);
         const set = importsByFile.get(src.zodRef.filePath) ?? new Set<string>();
         set.add(root);
@@ -303,12 +390,18 @@ function buildFormsFileWithAdapter(
   const importLines: string[] = [];
   if (importsByFile.size > 0) {
     const emitted = new Set<string>();
+    // Names the file declares itself: an imported schema named like one of them
+    // (`CreateBodySchema` next to the `CreateBodySchema` export) is aliased.
+    const reserved = declaredNames(entries, adapter);
     for (const [filePath, roots] of [...importsByFile.entries()].sort()) {
       const relPath = relImport(outDir, filePath);
       const specifiers: string[] = [];
       for (const root of [...roots].sort()) {
-        if (emitted.has(root)) {
-          const alias = `${root}_${emitted.size}`;
+        if (emitted.has(root) || reserved.has(root)) {
+          let alias = `${root}_${emitted.size}`;
+          for (let i = emitted.size + 1; emitted.has(alias) || reserved.has(alias); i++) {
+            alias = `${root}_${i}`;
+          }
           specifiers.push(`${root} as ${alias}`);
           emitted.add(alias);
           refAlias.set(`${filePath}\0${root}`, alias);
@@ -357,6 +450,12 @@ function buildFormsFileWithAdapter(
       return { text: applyRenames(src.zodText, rename) };
     }
     if (src.zodRef) {
+      if (!acceptsRawZod && src.zodRefOrigin === 'param') {
+        return {
+          text: '',
+          warn: paramZodWarning(adapter.name),
+        };
+      }
       if (!acceptsRawZod) {
         return {
           text: '',

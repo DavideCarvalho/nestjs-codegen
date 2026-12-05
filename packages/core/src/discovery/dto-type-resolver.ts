@@ -10,7 +10,7 @@ import {
 } from 'ts-morph';
 import { extractSchemaFromDto } from './dto-to-ir.js';
 import { extractApplyFilterInfo } from './filter-for.js';
-import { pipeSchemaOf } from './pipe-schema.js';
+import { pipeSchemaOf, pipeSchemaSourceOf } from './pipe-schema.js';
 import {
   type TypeDeclResult,
   dbg,
@@ -18,7 +18,7 @@ import {
   resolveImportedType,
   resolveTypeRef,
 } from './type-ref-resolution.js';
-import type { FilterFieldType, MixinBinding, TypeRef } from './types.js';
+import type { FilterFieldType, MixinBinding, ParamSchemaSkip, TypeRef } from './types.js';
 
 // ---------------------------------------------------------------------------
 // DTO-based contract extraction (standard NestJS patterns — no defineContract)
@@ -856,6 +856,9 @@ export function extractDtoContract(
   formWarnings?: string[];
   bodySchema?: import('../ir/schema-node.js').SchemaModule | null;
   querySchema?: import('../ir/schema-node.js').SchemaModule | null;
+  bodyZodRef?: TypeRef | null;
+  queryZodRef?: TypeRef | null;
+  paramSchemaSkips?: ParamSchemaSkip[];
   stream?: boolean;
   multipart?: boolean;
   multipartBody?: string | null;
@@ -1009,6 +1012,13 @@ export function extractDtoContract(
     formWarnings.push(...querySchema.warnings);
   }
 
+  // A zod schema on the whole-object `@Body({ schema })` / `@Query({ schema })` (or
+  // a schema pipe's argument) is re-exported by forms.ts from the module it is
+  // declared in.
+  const paramSchemaSkips: ParamSchemaSkip[] = [];
+  const bodyZodRef = paramZodRef(method, 'Body', project, paramSchemaSkips);
+  const queryZodRef = paramZodRef(method, 'Query', project, paramSchemaSkips);
+
   return {
     query,
     body,
@@ -1026,12 +1036,42 @@ export function extractDtoContract(
     formWarnings,
     bodySchema,
     querySchema,
+    bodyZodRef,
+    queryZodRef,
+    paramSchemaSkips,
     stream: isStream,
     multipart: uploads.multipart,
     multipartBody,
     binaryResponse,
     asQuery,
   };
+}
+
+/**
+ * The importable zod schema of the whole-object `decoratorName` parameter (see
+ * {@link pipeSchemaSourceOf}). A named zod schema that cannot be imported adds an
+ * entry to `skips` and yields null.
+ */
+function paramZodRef(
+  method: MethodDeclaration,
+  decoratorName: 'Body' | 'Query',
+  project: Project,
+  skips: ParamSchemaSkip[],
+): TypeRef | null {
+  for (const param of method.getParameters()) {
+    const decorator = param.getDecorators().find((d) => d.getName() === decoratorName);
+    if (!decorator || namedField(decorator) !== null) continue;
+    const source = pipeSchemaSourceOf(decorator, project);
+    if (source?.kind === 'ref') return source.ref;
+    if (source?.kind === 'skipped') {
+      skips.push({
+        part: decoratorName === 'Body' ? 'body' : 'query',
+        reason: `${method.getName()} @${decoratorName}: ${source.reason}; not in forms.ts`,
+      });
+    }
+    return null;
+  }
+  return null;
 }
 
 /**

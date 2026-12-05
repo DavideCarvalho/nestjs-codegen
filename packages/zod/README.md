@@ -60,6 +60,26 @@ export const CreateBodySchema = z.object({
 export type CreateBody = z.infer<typeof CreateBodySchema>;
 ```
 
+### Zod schemas on the parameter
+
+When a route validates with a zod schema on the parameter (`@Body({ schema })`,
+`@Query({ schema })`, or a schema pipe such as `@Body(new ZodPipe(schema))`), `forms.ts`
+re-exports that schema from the module that declares it, instead of rendering a copy:
+
+```ts
+import { onboardCompanyBody } from '../src/company/company-roster.dto';
+
+export const OnboardBodySchema = onboardCompanyBody;
+export type OnboardBody = z.infer<typeof OnboardBodySchema>;
+```
+
+Refinements, transforms and custom messages stay exactly as the server runs them. The
+front end now loads that module, so it must be **browser-safe**: zod and other code that
+runs in a browser, no services, database layer or Node built-ins. The schema must be an
+exported `const` (or a member of one) in a module with no `@Controller`; otherwise the
+route gets a `// warning:` line in `forms.ts` instead. Only this adapter does this; under
+valibot or arktype such a route is skipped with a warning.
+
 ## How it fits
 
 The codegen builds **one** neutral schema IR from your DTOs and contracts. A validation

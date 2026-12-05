@@ -1,3 +1,9 @@
+/** A param schema forms.ts leaves out, and the warning line that says why. */
+export interface ParamSchemaSkip {
+  part: 'body' | 'query';
+  reason: string;
+}
+
 export interface TypeRef {
   name: string;
   filePath: string;
@@ -94,6 +100,17 @@ export interface ContractSource {
   queryZodText?: string | null;
   /** Importable named schema to re-export for the query (Path A). */
   queryZodRef?: TypeRef | null;
+  /**
+   * Where `bodyZodRef`/`queryZodRef` come from: a `defineContract` const
+   * (`'contract'`, the default when absent), or the zod schema of a
+   * `@Body({ schema })` / `@Query({ schema })` parameter or schema pipe (`'param'`).
+   */
+  zodRefOrigin?: 'contract' | 'param';
+  /**
+   * Named zod schemas on `@Body({ schema })` / `@Query({ schema })` that forms.ts
+   * cannot import (not exported, declared in a controller file, …), each with why.
+   */
+  paramSchemaSkips?: ParamSchemaSkip[];
   /** Hoisted nested schemas (name → zod text) referenced by body/query (Path B). */
   formNestedSchemas?: Record<string, string> | null;
   /** Unmappable-decorator warnings surfaced to console + a header comment. */

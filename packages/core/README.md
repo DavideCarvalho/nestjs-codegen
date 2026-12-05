@@ -73,6 +73,9 @@ The codegen writes these files into your output directory:
 - **`routes.ts`** — a `ROUTES` map, a `RouteName` union, and a typed `route()` helper.
 - **`api.ts`** — a Tuyau-style `createApi(fetcher)` factory, nested by route name, fully typed.
 - **`forms.ts`** — a validation schema per validated endpoint, in your chosen lib.
+  A zod schema on the parameter (`@Body({ schema })`, `@Query({ schema })`) is re-exported
+  from its own module under the zod adapter; that module must be browser-safe. See
+  [Forms](https://davidecarvalho.github.io/aviary/docs/codegen/validation/forms).
 - **`pages.d.ts` / `components.json`** — when the Inertia integration is enabled.
 
 ## Extensions & the ecosystem

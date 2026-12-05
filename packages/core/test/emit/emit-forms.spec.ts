@@ -1,10 +1,10 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, win32 } from 'node:path';
 import { zodAdapter } from '@dudousxd/nestjs-codegen-zod';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RouteDescriptor } from '../../src/discovery/types.js';
-import { emitForms } from '../../src/emit/emit-forms.js';
+import { emitForms, relImport } from '../../src/emit/emit-forms.js';
 
 describe('emitForms', () => {
   let outDir: string;
@@ -420,5 +420,24 @@ describe('emitForms', () => {
     await emitForms(routes, outDir, undefined, zodAdapter);
     const out = await read();
     expect(out.indexOf('// a.create')).toBeLessThan(out.indexOf('// z.create'));
+  });
+});
+
+describe('relImport', () => {
+  it('drops a .ts or .tsx extension and keeps other paths', () => {
+    expect(relImport('/app/gen', '/app/src/a.dto.ts')).toBe('../src/a.dto');
+    expect(relImport('/app/gen', '/app/src/b.tsx')).toBe('../src/b');
+    expect(relImport('/app/gen', '/app/gen/c.ts')).toBe('./c');
+    expect(relImport('/app/gen', '/app/src/d.js')).toBe('../src/d.js');
+  });
+
+  it('names .mts / .cts by the runtime extension TypeScript resolves back to them', () => {
+    expect(relImport('/app/gen', '/app/src/e.mts')).toBe('../src/e.mjs');
+    expect(relImport('/app/gen', '/app/src/f.cts')).toBe('../src/f.cjs');
+  });
+
+  it('uses POSIX separators on Windows', () => {
+    expect(relImport('C:\\app\\gen', 'C:\\app\\src\\g.dto.ts', win32)).toBe('../src/g.dto');
+    expect(relImport('C:\\app\\gen', 'C:\\app\\gen\\h.ts', win32)).toBe('./h');
   });
 });

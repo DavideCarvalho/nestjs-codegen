@@ -89,10 +89,18 @@ can reach your source tree, whatever its tsconfig or path aliases.
   imports. Keep request schemas in a module that imports zod and other browser-safe code
   only, never services, the database layer or Node built-ins.
 - **The schema must be an exported `const`**, or a member of one (`contract.body`), declared
-  in a module with no `@Controller`. A schema that is not exported, or that is declared next
-  to a controller, is left out with a `// warning:` line naming it. An inline schema
-  (`@Body({ schema: z.object(...) })`) has no name to import and is left out silently.
+  in a module with no `@Controller`. It may be reached through an import alias, a barrel or
+  a namespace import (`ns.schema`), and the shorthand `{ schema }` works; `forms.ts` imports
+  it from the declaring module under the name that module exports it as. A schema that is
+  not exported, is only a default export, or is declared next to a controller is left out
+  with a `// warning:` line naming it. An inline schema (`@Body({ schema: z.object(...) })`)
+  or one built by a call (`base.extend({ ... })`) has no name to import and is left out
+  silently.
 - **Zod adapter only.** Re-exporting a zod schema only makes sense when `forms.ts` is zod.
   Under another adapter the route gets a `// warning:` line and no export. A schema from
   another library (valibot, arktype) on the parameter is not exported.
 - `formSchemas` maps the route to its body schema, as for any other entry.
+- **Watch mode** regenerates when a watched controller (or a `forms.watch` file) changes.
+  Editing the schema itself needs no regeneration, since `forms.ts` re-exports it. Renaming
+  or un-exporting it in a module outside those globs shows up on the next pass or the next
+  `nestjs-codegen codegen` run.

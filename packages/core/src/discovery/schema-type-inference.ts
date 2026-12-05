@@ -177,10 +177,16 @@ export function inferSchema(expr: Node, discovery: Project): SchemaInference {
 
 /** Where a schema `const` is declared, as {@link schemaDeclarationOf} finds it. */
 export interface SchemaDeclaration {
-  /** The name the const is declared under (an import alias resolved away). */
+  /** The name the const is declared under in its own module. */
   name: string;
+  /**
+   * The name its module exports it under (`export { local as name }` included), or
+   * `'default'` when a default export is the only one; null when it is not exported.
+   */
+  exportName: string | null;
+  /** Members read off the const (`contract.body` → `['body']`). */
+  members: string[];
   filePath: string;
-  exported: boolean;
   /** The declaring file also declares a `@Controller` class. */
   inController: boolean;
   /** Declared in a package or a declaration file, not in the project's source. */
@@ -188,28 +194,57 @@ export interface SchemaDeclaration {
 }
 
 /**
- * The `const` an identifier names, followed through imports and re-exports by the
- * checker. Read in the typed program, so discovery's own Project gains no files
- * (watch mode relies on it holding only what it discovered). Null when the
- * identifier does not resolve to a variable declaration.
+ * The `const` a schema expression names (`schema`, `contract.body`, `ns.schema`, or
+ * the shorthand `{ schema }`), followed through imports, aliases, namespace imports
+ * and re-exports by the checker. Read in the typed program, so discovery's own
+ * Project gains no files (watch mode relies on it holding only what it discovered).
+ * Null when the expression does not lead to a variable declaration.
  */
-export function schemaDeclarationOf(
-  identifier: Node,
-  discovery: Project,
-): SchemaDeclaration | null {
+export function schemaDeclarationOf(expr: Node, discovery: Project): SchemaDeclaration | null {
   try {
-    const typedSf = programFor(discovery).sourceFileFor(identifier.getSourceFile());
-    const at = typedSf && counterpart(typedSf, identifier);
-    let symbol = at?.getSymbol();
-    if (symbol?.isAlias()) symbol = symbol.getAliasedSymbol();
-    const decl = symbol?.getDeclarations()[0];
+    const program = programFor(discovery);
+    const typedSf = program.sourceFileFor(expr.getSourceFile());
+    const at = typedSf && counterpart(typedSf, expr);
+    if (!at) return null;
+
+    // `a.b.c` → root `a`, then the member names `b`, `c`.
+    const names: Node[] = [];
+    let root: Node = at;
+    while (Node.isPropertyAccessExpression(root)) {
+      names.unshift(root.getNameNode());
+      root = root.getExpression();
+    }
+    if (!Node.isIdentifier(root)) return null;
+
+    const checker = program.project.getTypeChecker();
+    const valueSymbol = (node: Node): TsSymbol | undefined => {
+      const parent = node.getParent();
+      let symbol =
+        parent && Node.isShorthandPropertyAssignment(parent)
+          ? checker.getShorthandAssignmentValueSymbol(parent)
+          : node.getSymbol();
+      if (symbol?.isAlias()) symbol = symbol.getAliasedSymbol();
+      return symbol;
+    };
+
+    // A namespace import (`ns.schema`) names a module: step to its member.
+    let symbol = valueSymbol(root);
+    let rest = names;
+    let decl = symbol?.getDeclarations()[0];
+    while (decl && (Node.isSourceFile(decl) || Node.isModuleDeclaration(decl)) && rest[0]) {
+      symbol = valueSymbol(rest[0]);
+      rest = rest.slice(1);
+      decl = symbol?.getDeclarations()[0];
+    }
     if (!decl || !Node.isVariableDeclaration(decl)) return null;
+
     const file = decl.getSourceFile();
     const filePath = file.getFilePath();
     return {
       name: decl.getName(),
+      exportName: exportNameOf(decl),
+      members: rest.map((n) => n.getText()),
       filePath,
-      exported: decl.isExported(),
       inController: file.getClasses().some((cls) => cls.getDecorator('Controller') !== undefined),
       external: file.isDeclarationFile() || filePath.includes('/node_modules/'),
     };
@@ -217,6 +252,22 @@ export function schemaDeclarationOf(
     dbg('schema declaration lookup failed:', err);
     return null;
   }
+}
+
+/**
+ * The name `decl`'s module exports it under: its own name when exported as such,
+ * else a named alias (`export { local as name }`), else `'default'`; null when the
+ * module does not export it.
+ */
+function exportNameOf(decl: Node & { getName(): string }): string | null {
+  const names: string[] = [];
+  for (const [name, decls] of decl.getSourceFile().getExportedDeclarations()) {
+    if (decls.includes(decl as never)) names.push(name);
+  }
+  if (names.includes(decl.getName())) return decl.getName();
+  const named = names.filter((n) => n !== 'default').sort();
+  if (named[0]) return named[0];
+  return names.includes('default') ? 'default' : null;
 }
 
 // ---------------------------------------------------------------------------

@@ -88,12 +88,13 @@ function findSchema(decorator: Decorator, project: Project): FoundSchema | null 
  *
  *  - `ref`: the schema is an exported `const` (or a member of one, `contract.body`)
  *    declared in a project module that holds no `@Controller`; `ref.name` is the
- *    name it is declared under there, `ref.filePath` that module.
+ *    name that module exports it under, `ref.filePath` that module.
  *  - `skipped`: the schema is a named zod schema `forms.ts` cannot import (not
- *    exported, declared next to a controller, or in a package); `reason` says why.
+ *    exported, only a default export, declared next to a controller, from a package,
+ *    or not traceable to a `const`); `reason` says why.
  *
  * Null when the decorator carries no zod schema, or an inline one
- * (`{ schema: z.object(…) }`), which has no name to import.
+ * (`{ schema: z.object(…) }`, `base.extend({ … })`), which has no name to import.
  */
 export type PipeSchemaSource = { kind: 'ref'; ref: TypeRef } | { kind: 'skipped'; reason: string };
 
@@ -104,26 +105,33 @@ export function pipeSchemaSourceOf(
   const found = findSchema(decorator, project);
   if (!found?.schema.zod) return null;
 
-  // `schema` or `contract.body`: an identifier, optionally followed by members.
-  const members: string[] = [];
+  // Only a name can be imported: `schema`, `contract.body`, `ns.schema`.
   let root: Node = found.node;
-  while (Node.isPropertyAccessExpression(root)) {
-    members.unshift(root.getName());
-    root = root.getExpression();
-  }
+  while (Node.isPropertyAccessExpression(root)) root = root.getExpression();
   if (!Node.isIdentifier(root)) return null;
 
-  const declared = schemaDeclarationOf(root, project);
-  if (!declared) return null;
-  const { name, filePath } = declared;
+  const declared = schemaDeclarationOf(found.node, project);
+  if (!declared) {
+    return {
+      kind: 'skipped',
+      reason: `schema '${found.node.getText()}' could not be traced to an exported const`,
+    };
+  }
+  const { name, exportName, filePath } = declared;
   const file = basename(filePath);
   if (declared.external) {
     return { kind: 'skipped', reason: `schema '${name}' comes from a package` };
   }
-  if (!declared.exported) {
+  if (exportName === null) {
     return {
       kind: 'skipped',
       reason: `schema '${name}' is not exported from ${file}; export it from a browser-safe module`,
+    };
+  }
+  if (exportName === 'default') {
+    return {
+      kind: 'skipped',
+      reason: `schema '${name}' is only the default export of ${file}; add a named export`,
     };
   }
   if (declared.inController) {
@@ -134,7 +142,7 @@ export function pipeSchemaSourceOf(
   }
   return {
     kind: 'ref',
-    ref: { name: [name, ...members].join('.'), filePath },
+    ref: { name: [exportName, ...declared.members].join('.'), filePath },
   };
 }
 

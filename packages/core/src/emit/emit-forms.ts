@@ -61,11 +61,30 @@ function deriveBaseName(routeName: string): { method: string; full: string } {
   return { method, full };
 }
 
-/** Relative import specifier from outDir to a source file (no extension). */
-function relImport(outDir: string, filePath: string): string {
-  let relPath = relative(outDir, filePath).replace(/\.ts$/, '');
+/**
+ * Relative import specifier from outDir to a source file, with POSIX separators
+ * whatever the platform. A `.ts`/`.tsx` extension is dropped; `.mts`/`.cts` become
+ * `.mjs`/`.cjs`, the runtime names TypeScript resolves back to them (an
+ * extensionless specifier would not find them). Any other path is kept as is.
+ * `paths` is the platform's `node:path` (a test passes `win32`).
+ */
+export function relImport(
+  outDir: string,
+  filePath: string,
+  paths: { relative(from: string, to: string): string } = { relative },
+): string {
+  let relPath = paths
+    .relative(outDir, filePath)
+    .replace(/\\/g, '/')
+    .replace(/\.tsx?$/, '')
+    .replace(/\.([mc])ts$/, '.$1js');
   if (!relPath.startsWith('.')) relPath = `./${relPath}`;
   return relPath;
+}
+
+/** The warning for a param zod schema under a non-zod adapter. */
+function paramZodWarning(adapterName: string): string {
+  return `is a zod schema; it is re-exported only under the zod adapter, not ${adapterName}.`;
 }
 
 /** The root identifier of a ref name like `loginContract.body` → `loginContract`. */
@@ -312,7 +331,10 @@ function buildFormsFileWithAdapter(
       zodRefOrigin,
     };
     // A route with only warnings (a param schema forms.ts cannot import) keeps them.
-    if (!hasSource(body) && !hasSource(query) && !cs.formWarnings?.length) continue;
+    const skips = cs.paramSchemaSkips ?? [];
+    if (!hasSource(body) && !hasSource(query) && !cs.formWarnings?.length && !skips.length) {
+      continue;
+    }
     const { method, full } = deriveBaseName(route.name);
     const classic = hasClassicSource(body) || hasClassicSource(query);
     const paramOnly =
@@ -325,7 +347,16 @@ function buildFormsFileWithAdapter(
       body: hasSource(body) ? body : undefined,
       query: hasSource(query) ? query : undefined,
       nestedSchemas: cs.formNestedSchemas ?? null,
-      warnings: cs.formWarnings ?? [],
+      // A param schema left out says why under the zod adapter; under another one
+      // the only thing to say is that it is zod.
+      warnings: [
+        ...(cs.formWarnings ?? []),
+        ...skips.map((skip) =>
+          acceptsRawZod
+            ? skip.reason
+            : `${route.name} ${skip.part} ${paramZodWarning(adapter.name)}`,
+        ),
+      ],
       paramOnly,
     });
   }
@@ -422,7 +453,7 @@ function buildFormsFileWithAdapter(
       if (!acceptsRawZod && src.zodRefOrigin === 'param') {
         return {
           text: '',
-          warn: `is a zod schema; it is re-exported only under the zod adapter, not ${adapter.name}.`,
+          warn: paramZodWarning(adapter.name),
         };
       }
       if (!acceptsRawZod) {

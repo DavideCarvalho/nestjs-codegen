@@ -4,8 +4,8 @@ description: forms.ts — a validation schema per validated endpoint.
 icon: ClipboardCheck
 ---
 
-For every route whose `@Body()`/`@Query()` is a validated DTO (or a `defineContract`
-schema), the codegen emits a schema into `forms.ts`, plus a `formSchemas` map keyed by
+For every route whose `@Body()`/`@Query()` is a validated DTO, a `defineContract`
+schema, or a [zod schema on the parameter](#zod-schemas-on-the-parameter), the codegen emits a schema into `forms.ts`, plus a `formSchemas` map keyed by
 route name.
 
 ```ts title="src/generated/forms.ts (zod)"
@@ -51,3 +51,48 @@ source of truth, derived from your DTO.
   Switch the validation lib in [config](/docs/configuration) and `forms.ts` is rendered
   with that library instead. See [Pluggable validation](/docs/validation).
 </Callout>
+
+## Zod schemas on the parameter
+
+A route that validates with a zod schema on the parameter decorator, the NestJS 12 way
+(`@Body({ schema })`, `@Query({ schema })`) or through a schema pipe
+(`@Body(new ZodPipe(schema))`), gets its entry too. The schema is not translated: `forms.ts`
+re-exports it from the module that declares it, so refinements, transforms, defaults and
+custom messages are the very ones the server runs.
+
+```ts title="src/company/company-roster.dto.ts"
+import { z } from 'zod';
+
+export const onboardCompanyBody = z.object({
+  name: z.string().trim().min(1, 'Company name is required'),
+  people: z.array(z.object({ name: z.string(), email: z.email() })).default([]),
+});
+```
+
+```ts title="src/company/onboard-company.controller.ts"
+@Post()
+onboard(@Body({ schema: onboardCompanyBody }) body: z.infer<typeof onboardCompanyBody>) {}
+```
+
+```ts title="src/generated/forms.ts"
+import { z } from 'zod';
+import { onboardCompanyBody } from '../company/company-roster.dto';
+
+export const OnboardBodySchema = onboardCompanyBody;
+export type OnboardBody = z.infer<typeof OnboardBodySchema>;
+```
+
+The import is relative to the output directory, so it resolves in any front-end bundle that
+can reach your source tree, whatever its tsconfig or path aliases.
+
+- **The schema module must be browser-safe.** The front end now loads it, and everything it
+  imports. Keep request schemas in a module that imports zod and other browser-safe code
+  only, never services, the database layer or Node built-ins.
+- **The schema must be an exported `const`**, or a member of one (`contract.body`), declared
+  in a module with no `@Controller`. A schema that is not exported, or that is declared next
+  to a controller, is left out with a `// warning:` line naming it. An inline schema
+  (`@Body({ schema: z.object(...) })`) has no name to import and is left out silently.
+- **Zod adapter only.** Re-exporting a zod schema only makes sense when `forms.ts` is zod.
+  Under another adapter the route gets a `// warning:` line and no export. A schema from
+  another library (valibot, arktype) on the parameter is not exported.
+- `formSchemas` maps the route to its body schema, as for any other entry.

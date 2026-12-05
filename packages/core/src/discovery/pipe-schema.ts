@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { type Decorator, Node, type Project } from 'ts-morph';
 import {
   type SchemaField,
@@ -5,8 +6,10 @@ import {
   inferSchema,
   requestFieldsOf,
   requestTypeOf,
+  schemaDeclarationOf,
 } from './schema-type-inference.js';
 import { resolveImportedVariable } from './type-ref-resolution.js';
+import type { TypeRef } from './types.js';
 import { zodAstToTs } from './zod-ast-to-ts.js';
 
 /**
@@ -43,6 +46,14 @@ export interface PipeSchema {
   optional: boolean;
   /** Per-field types when the input is an object (for a whole `@Param()` schema). */
   fields: SchemaField[] | null;
+  /** Whether the schema is a zod schema. */
+  zod: boolean;
+}
+
+/** A schema found on a param decorator, and the expression that names it. */
+interface FoundSchema {
+  node: Node;
+  schema: PipeSchema;
 }
 
 /**
@@ -50,20 +61,81 @@ export interface PipeSchema {
  * decorator carries no schema pipe.
  */
 export function pipeSchemaOf(decorator: Decorator, project: Project): PipeSchema | null {
+  return findSchema(decorator, project)?.schema ?? null;
+}
+
+function findSchema(decorator: Decorator, project: Project): FoundSchema | null {
   for (const arg of decorator.getArguments()) {
     if (Node.isObjectLiteralExpression(arg)) {
-      const schema = optionsSchema(arg);
-      const found = schema ? schemaOf(schema, project) : null;
-      if (found) return found;
+      const node = optionsSchema(arg);
+      const schema = node ? schemaOf(node, project) : null;
+      if (node && schema) return { node, schema };
       continue;
     }
     if (!Node.isNewExpression(arg) && !Node.isCallExpression(arg)) continue;
     for (const pipeArg of arg.getArguments()) {
-      const found = schemaOf(pipeArg, project);
-      if (found) return found;
+      const schema = schemaOf(pipeArg, project);
+      if (schema) return { node: pipeArg, schema };
     }
   }
   return null;
+}
+
+/**
+ * Where `forms.ts` can import a param decorator's zod schema from, so it re-exports
+ * the schema itself (refinements, transforms and messages included) instead of a
+ * copy:
+ *
+ *  - `ref`: the schema is an exported `const` (or a member of one, `contract.body`)
+ *    declared in a project module that holds no `@Controller`; `ref.name` is the
+ *    name it is declared under there, `ref.filePath` that module.
+ *  - `skipped`: the schema is a named zod schema `forms.ts` cannot import (not
+ *    exported, declared next to a controller, or in a package); `reason` says why.
+ *
+ * Null when the decorator carries no zod schema, or an inline one
+ * (`{ schema: z.object(…) }`), which has no name to import.
+ */
+export type PipeSchemaSource = { kind: 'ref'; ref: TypeRef } | { kind: 'skipped'; reason: string };
+
+export function pipeSchemaSourceOf(
+  decorator: Decorator,
+  project: Project,
+): PipeSchemaSource | null {
+  const found = findSchema(decorator, project);
+  if (!found?.schema.zod) return null;
+
+  // `schema` or `contract.body`: an identifier, optionally followed by members.
+  const members: string[] = [];
+  let root: Node = found.node;
+  while (Node.isPropertyAccessExpression(root)) {
+    members.unshift(root.getName());
+    root = root.getExpression();
+  }
+  if (!Node.isIdentifier(root)) return null;
+
+  const declared = schemaDeclarationOf(root, project);
+  if (!declared) return null;
+  const { name, filePath } = declared;
+  const file = basename(filePath);
+  if (declared.external) {
+    return { kind: 'skipped', reason: `schema '${name}' comes from a package` };
+  }
+  if (!declared.exported) {
+    return {
+      kind: 'skipped',
+      reason: `schema '${name}' is not exported from ${file}; export it from a browser-safe module`,
+    };
+  }
+  if (declared.inController) {
+    return {
+      kind: 'skipped',
+      reason: `schema '${name}' is declared in a controller file (${file}); move it to a browser-safe module`,
+    };
+  }
+  return {
+    kind: 'ref',
+    ref: { name: [name, ...members].join('.'), filePath },
+  };
 }
 
 /**
@@ -87,12 +159,19 @@ function schemaOf(arg: Node, project: Project): PipeSchema | null {
       type: requestTypeOf(inferred.types),
       optional: acceptsUndefined(inferred.types),
       fields: requestFieldsOf(inferred.types),
+      zod: inferred.zod,
     };
   }
   if (inferred.kind === 'unresolved') {
+    // Only the zod walker reads a schema the checker cannot type, so it is zod.
     const fallback = syntacticZodType(arg, project);
     if (fallback) {
-      return { type: fallback, optional: fallback.endsWith('| undefined'), fields: null };
+      return {
+        type: fallback,
+        optional: fallback.endsWith('| undefined'),
+        fields: null,
+        zod: true,
+      };
     }
   }
   return null;

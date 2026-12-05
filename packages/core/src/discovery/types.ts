@@ -94,6 +94,12 @@ export interface ContractSource {
   queryZodText?: string | null;
   /** Importable named schema to re-export for the query (Path A). */
   queryZodRef?: TypeRef | null;
+  /**
+   * Where `bodyZodRef`/`queryZodRef` come from: a `defineContract` const
+   * (`'contract'`, the default when absent), or the zod schema of a
+   * `@Body({ schema })` / `@Query({ schema })` parameter or schema pipe (`'param'`).
+   */
+  zodRefOrigin?: 'contract' | 'param';
   /** Hoisted nested schemas (name → zod text) referenced by body/query (Path B). */
   formNestedSchemas?: Record<string, string> | null;
   /** Unmappable-decorator warnings surfaced to console + a header comment. */

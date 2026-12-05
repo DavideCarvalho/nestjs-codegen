@@ -10,7 +10,7 @@ import {
 } from 'ts-morph';
 import { extractSchemaFromDto } from './dto-to-ir.js';
 import { extractApplyFilterInfo } from './filter-for.js';
-import { pipeSchemaOf } from './pipe-schema.js';
+import { pipeSchemaOf, pipeSchemaSourceOf } from './pipe-schema.js';
 import {
   type TypeDeclResult,
   dbg,
@@ -856,6 +856,8 @@ export function extractDtoContract(
   formWarnings?: string[];
   bodySchema?: import('../ir/schema-node.js').SchemaModule | null;
   querySchema?: import('../ir/schema-node.js').SchemaModule | null;
+  bodyZodRef?: TypeRef | null;
+  queryZodRef?: TypeRef | null;
   stream?: boolean;
   multipart?: boolean;
   multipartBody?: string | null;
@@ -1009,6 +1011,12 @@ export function extractDtoContract(
     formWarnings.push(...querySchema.warnings);
   }
 
+  // A zod schema on the whole-object `@Body({ schema })` / `@Query({ schema })` (or
+  // a schema pipe's argument) is re-exported by forms.ts from the module it is
+  // declared in.
+  const bodyZodRef = paramZodRef(method, 'Body', project, formWarnings);
+  const queryZodRef = paramZodRef(method, 'Query', project, formWarnings);
+
   return {
     query,
     body,
@@ -1026,12 +1034,38 @@ export function extractDtoContract(
     formWarnings,
     bodySchema,
     querySchema,
+    bodyZodRef,
+    queryZodRef,
     stream: isStream,
     multipart: uploads.multipart,
     multipartBody,
     binaryResponse,
     asQuery,
   };
+}
+
+/**
+ * The importable zod schema of the whole-object `decoratorName` parameter (see
+ * {@link pipeSchemaSourceOf}). A named zod schema that cannot be imported adds a
+ * line to `warnings` and yields null.
+ */
+function paramZodRef(
+  method: MethodDeclaration,
+  decoratorName: 'Body' | 'Query',
+  project: Project,
+  warnings: string[],
+): TypeRef | null {
+  for (const param of method.getParameters()) {
+    const decorator = param.getDecorators().find((d) => d.getName() === decoratorName);
+    if (!decorator || namedField(decorator) !== null) continue;
+    const source = pipeSchemaSourceOf(decorator, project);
+    if (source?.kind === 'ref') return source.ref;
+    if (source?.kind === 'skipped') {
+      warnings.push(`${method.getName()} @${decoratorName}: ${source.reason}; not in forms.ts`);
+    }
+    return null;
+  }
+  return null;
 }
 
 /**

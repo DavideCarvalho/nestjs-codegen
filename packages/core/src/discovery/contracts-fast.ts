@@ -863,6 +863,7 @@ function extractDtoRoute(args: {
       formWarnings: dtoContract?.formWarnings ?? [],
       bodySchema: dtoContract?.bodySchema ?? null,
       querySchema: dtoContract?.querySchema ?? null,
+      ...paramZodRefs(dtoContract?.bodyZodRef ?? null, dtoContract?.queryZodRef ?? null),
       stream: dtoContract?.stream ?? false,
       multipart: dtoContract?.multipart ?? false,
       multipartBody: dtoContract?.multipartBody ?? null,
@@ -870,6 +871,19 @@ function extractDtoRoute(args: {
       asQuery: dtoContract?.asQuery ?? false,
     },
   });
+}
+
+/**
+ * The re-exportable zod schemas of a `@Body({ schema })` / `@Query({ schema })`
+ * route, as contract-source fields. Empty when there are none, so a route without
+ * them carries the same fields it always has.
+ */
+function paramZodRefs(
+  bodyZodRef: TypeRef | null,
+  queryZodRef: TypeRef | null,
+): Pick<ContractSource, 'bodyZodRef' | 'queryZodRef' | 'zodRefOrigin'> {
+  if (!bodyZodRef && !queryZodRef) return {};
+  return { bodyZodRef, queryZodRef, zodRefOrigin: 'param' };
 }
 
 function extractFromSourceFile(sourceFile: SourceFile, project: Project): RouteDescriptor[] {

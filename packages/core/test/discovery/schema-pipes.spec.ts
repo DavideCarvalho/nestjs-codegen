@@ -228,3 +228,19 @@ describe('NestJS 12 decorator options ({ schema })', () => {
     expect(contract('paramOptions.item').paramTypes).toEqual({ version: 'number' });
   });
 });
+
+describe('re-exportable zod schemas (forms.ts)', () => {
+  it("refs a schema pipe's imported argument at its declaring module", () => {
+    expect(contract('zod3Pipes.invite').bodyZodRef).toEqual({
+      name: 'inviteBody',
+      filePath: `${cwd}schemas.ts`,
+    });
+    expect(contract('zod3Pipes.invite').zodRefOrigin).toBe('param');
+  });
+
+  it('refs nothing for a schema that is not zod, or that a helper call returns', () => {
+    expect(contract('standardSchema.rename').bodyZodRef ?? null).toBeNull();
+    expect(contract('standardSchema.rename').formWarnings).toEqual([]);
+    expect(contract('zod3Pipes.note').bodyZodRef ?? null).toBeNull();
+  });
+});

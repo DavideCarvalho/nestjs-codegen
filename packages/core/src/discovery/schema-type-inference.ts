@@ -1,5 +1,5 @@
 import {
-  type Node,
+  Node,
   type Project,
   type SourceFile,
   type Symbol as TsSymbol,
@@ -47,7 +47,8 @@ export interface SchemaTypes {
 
 /** Outcome of asking whether an expression is a schema. */
 export type SchemaInference =
-  | { kind: 'schema'; types: SchemaTypes }
+  /** `zod` is true when the schema is a zod schema (zod 3, zod 4 or zod/mini). */
+  | { kind: 'schema'; types: SchemaTypes; zod: boolean }
   /** The checker typed the expression and it is not a schema (a plain pipe option, an enum, …). */
   | { kind: 'not-schema' }
   /** The checker could not type the expression (unresolved import, no typed project). */
@@ -145,25 +146,76 @@ export function inferSchema(expr: Node, discovery: Project): SchemaInference {
     const schemaType = at.getType();
     if (isAnyOrUnknown(schemaType)) return { kind: 'unresolved' };
 
+    // Standard Schema's `vendor` is typed `string`, so the library is told apart by
+    // its own members: zod 4 (and zod/mini) carries `_zod`, zod 3 `_def` next to the
+    // `_input`/`_output` phantoms.
+    const zodInput = propType(schemaType, '_input', at);
+    const zodOutput = propType(schemaType, '_output', at);
+    const zod =
+      schemaType.getProperty('_zod') !== undefined ||
+      (!!zodInput && schemaType.getProperty('_def') !== undefined);
+
     // Standard Schema (zod >= 3.24, valibot >= 1, arktype >= 2).
     const standard = propType(schemaType, '~standard', at);
     const stdTypes = standard ? propType(standard, 'types', at)?.getNonNullableType() : undefined;
     const stdInput = stdTypes ? propType(stdTypes, 'input', at) : undefined;
     const stdOutput = stdTypes ? propType(stdTypes, 'output', at) : undefined;
     if (stdInput && stdOutput) {
-      return { kind: 'schema', types: { input: stdInput, output: stdOutput, at } };
+      return { kind: 'schema', types: { input: stdInput, output: stdOutput, at }, zod };
     }
 
     // zod before Standard Schema: the `_input`/`_output` phantom properties.
-    const zodInput = propType(schemaType, '_input', at);
-    const zodOutput = propType(schemaType, '_output', at);
     if (zodInput && zodOutput) {
-      return { kind: 'schema', types: { input: zodInput, output: zodOutput, at } };
+      return { kind: 'schema', types: { input: zodInput, output: zodOutput, at }, zod: true };
     }
     return { kind: 'not-schema' };
   } catch (err) {
     dbg('schema inference failed:', err);
     return { kind: 'unresolved' };
+  }
+}
+
+/** Where a schema `const` is declared, as {@link schemaDeclarationOf} finds it. */
+export interface SchemaDeclaration {
+  /** The name the const is declared under (an import alias resolved away). */
+  name: string;
+  filePath: string;
+  exported: boolean;
+  /** The declaring file also declares a `@Controller` class. */
+  inController: boolean;
+  /** Declared in a package or a declaration file, not in the project's source. */
+  external: boolean;
+}
+
+/**
+ * The `const` an identifier names, followed through imports and re-exports by the
+ * checker. Read in the typed program, so discovery's own Project gains no files
+ * (watch mode relies on it holding only what it discovered). Null when the
+ * identifier does not resolve to a variable declaration.
+ */
+export function schemaDeclarationOf(
+  identifier: Node,
+  discovery: Project,
+): SchemaDeclaration | null {
+  try {
+    const typedSf = programFor(discovery).sourceFileFor(identifier.getSourceFile());
+    const at = typedSf && counterpart(typedSf, identifier);
+    let symbol = at?.getSymbol();
+    if (symbol?.isAlias()) symbol = symbol.getAliasedSymbol();
+    const decl = symbol?.getDeclarations()[0];
+    if (!decl || !Node.isVariableDeclaration(decl)) return null;
+    const file = decl.getSourceFile();
+    const filePath = file.getFilePath();
+    return {
+      name: decl.getName(),
+      filePath,
+      exported: decl.isExported(),
+      inController: file.getClasses().some((cls) => cls.getDecorator('Controller') !== undefined),
+      external: file.isDeclarationFile() || filePath.includes('/node_modules/'),
+    };
+  } catch (err) {
+    dbg('schema declaration lookup failed:', err);
+    return null;
   }
 }
 

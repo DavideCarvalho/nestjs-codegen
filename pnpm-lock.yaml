@@ -149,8 +149,8 @@ importers:
         version: 28.0.0
     devDependencies:
       '@dudousxd/nestjs-agent-core':
-        specifier: 0.61.0
-        version: 0.61.0(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(typescript@5.9.3)(vite@8.0.16(@types/node@20.19.43)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15))
+        specifier: 0.66.0
+        version: 0.66.0(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(typescript@5.9.3)(vite@8.0.16(@types/node@20.19.43)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15))
       '@dudousxd/nestjs-codegen-zod':
         specifier: workspace:*
         version: link:../zod
@@ -403,8 +403,9 @@ packages:
     resolution: {integrity: sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ==}
     engines: {node: '>=0.1.90'}
 
-  '@dudousxd/nestjs-agent-core@0.61.0':
-    resolution: {integrity: sha512-U+FmcxvAAEsqICP/ONtmRgzTPiEjcI30o+EOaDc7Tehg6aUiQJPTzSd/lBsYEIx/0B9lw1MnuL6Bofc9kgeg0w==}
+  '@dudousxd/nestjs-agent-core@0.66.0':
+    resolution: {integrity: sha512-EFdYB/VvBLipTrKNTCkOLg+Z+MbOasDQ04nIEMLWJltmLhzN6TdnQXU5U3O7vn2WDXsejg6lpJ/nEQDMEsxxFg==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@resvg/resvg-js': ^2.6.0
       typescript: '>=5'
@@ -3897,7 +3898,7 @@ snapshots:
   '@colors/colors@1.5.0':
     optional: true
 
-  '@dudousxd/nestjs-agent-core@0.61.0(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(typescript@5.9.3)(vite@8.0.16(@types/node@20.19.43)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15))':
+  '@dudousxd/nestjs-agent-core@0.66.0(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(typescript@5.9.3)(vite@8.0.16(@types/node@20.19.43)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@dudousxd/nestjs-diagnostics': 0.7.2(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2(@nestjs/common@12.3.2(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)
       '@standard-schema/spec': 1.1.0
@@ -5361,7 +5362,7 @@ snapshots:
   esast-util-from-js@2.0.1:
     dependencies:
       '@types/estree-jsx': 1.0.5
-      acorn: 8.16.0
+      acorn: 8.17.0
       esast-util-from-estree: 2.0.0
       vfile-message: 4.0.3
 
@@ -6194,8 +6195,8 @@ snapshots:
 
   micromark-extension-mdxjs@3.0.0:
     dependencies:
-      acorn: 8.16.0
-      acorn-jsx: 5.3.2(acorn@8.16.0)
+      acorn: 8.17.0
+      acorn-jsx: 5.3.2(acorn@8.17.0)
       micromark-extension-mdx-expression: 3.0.1
       micromark-extension-mdx-jsx: 3.0.2
       micromark-extension-mdx-md: 2.0.0
@@ -6350,7 +6351,7 @@ snapshots:
 
   mlly@1.8.2:
     dependencies:
-      acorn: 8.16.0
+      acorn: 8.17.0
       pathe: 2.0.3
       pkg-types: 1.3.1
       ufo: 1.6.4

@@ -95,7 +95,7 @@
     }
   },
   "devDependencies": {
-    "@dudousxd/nestjs-agent-core": "0.61.0",
+    "@dudousxd/nestjs-agent-core": "0.66.0",
     "@dudousxd/nestjs-codegen-zod": "workspace:*",
     "@nestjs/common": "12.3.2",
     "@nestjs/core": "12.3.2",

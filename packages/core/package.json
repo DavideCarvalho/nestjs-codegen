@@ -97,8 +97,8 @@
   "devDependencies": {
     "@dudousxd/nestjs-agent-core": "0.66.0",
     "@dudousxd/nestjs-codegen-zod": "workspace:*",
-    "@nestjs/common": "12.3.2",
-    "@nestjs/core": "12.3.2",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
     "@tanstack/react-query": "5.108.6",
     "@types/node": "20.19.43",
     "class-validator": "0.15.1",

@@ -1,5 +1,5 @@
 import type { ExtensionContext, LeafModel, RequestModel } from '@dudousxd/nestjs-codegen/extension';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { describe, expect, it } from 'vitest';
 import { tanstackQuery } from '../src/index.js';
 
@@ -197,10 +197,10 @@ describe('tanstackQuery', () => {
       }).outputText;
       const handleQuery = new Function('exports', `${js}\nreturn exports.handleQuery;`)({}) as <
         TData,
-      >(handle: {
-        queryKey: () => readonly unknown[];
-        fetch: () => Promise<TData>;
-      }) => { queryKey: readonly unknown[]; queryFn: () => Promise<TData> };
+      >(handle: { queryKey: () => readonly unknown[]; fetch: () => Promise<TData> }) => {
+        queryKey: readonly unknown[];
+        queryFn: () => Promise<TData>;
+      };
       const result = handleQuery({
         queryKey: () => ['x'] as const,
         fetch: () => Promise.resolve('ok'),

@@ -1,11 +1,11 @@
 import { basename } from 'node:path';
 import { type Decorator, Node, type Project } from 'ts-morph';
 import {
-  type SchemaField,
   acceptsUndefined,
   inferSchema,
   requestFieldsOf,
   requestTypeOf,
+  type SchemaField,
   schemaDeclarationOf,
 } from './schema-type-inference.js';
 import { resolveImportedVariable } from './type-ref-resolution.js';

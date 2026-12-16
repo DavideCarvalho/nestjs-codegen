@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { zodAdapter } from '@dudousxd/nestjs-codegen-zod';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResolvedConfig } from '../src/config/types.js';
-import { MANIFEST_FILE, readManifest } from '../src/generate-manifest.js';
 import { generate } from '../src/generate.js';
+import { MANIFEST_FILE, readManifest } from '../src/generate-manifest.js';
 
 // Pages-only config: generate completes without controllers (and without touching
 // openapi/mocks), so these tests exercise the skip path on real output files.

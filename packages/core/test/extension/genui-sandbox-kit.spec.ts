@@ -7,13 +7,13 @@ import type { ResolvedConfig } from '../../src/config/types.js';
 import { CodegenError } from '../../src/exceptions.js';
 import {
   DEFAULT_SANDBOX_KIT_OUTPUT,
-  type WriteSandboxKitDocsOptions,
   genuiSandboxKit,
+  type WriteSandboxKitDocsOptions,
 } from '../../src/extension/genui-sandbox-kit.js';
 import { createExtensionContext } from '../../src/extension/registry.js';
 import type { CodegenExtension } from '../../src/extension/types.js';
-import { readManifest } from '../../src/generate-manifest.js';
 import { generate } from '../../src/generate.js';
+import { readManifest } from '../../src/generate-manifest.js';
 import { watch } from '../../src/watch/watcher.js';
 
 function makeConfig(cwd: string, extensions: CodegenExtension[]): ResolvedConfig {

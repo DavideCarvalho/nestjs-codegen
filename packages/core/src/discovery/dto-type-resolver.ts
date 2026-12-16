@@ -12,11 +12,11 @@ import { extractSchemaFromDto } from './dto-to-ir.js';
 import { extractApplyFilterInfo } from './filter-for.js';
 import { pipeSchemaOf, pipeSchemaSourceOf } from './pipe-schema.js';
 import {
-  type TypeDeclResult,
   dbg,
   findType,
   resolveImportedType,
   resolveTypeRef,
+  type TypeDeclResult,
 } from './type-ref-resolution.js';
 import type { FilterFieldType, MixinBinding, ParamSchemaSkip, TypeRef } from './types.js';
 

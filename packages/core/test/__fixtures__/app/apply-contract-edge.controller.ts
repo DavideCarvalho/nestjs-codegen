@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { defineContract } from '@dudousxd/nestjs-inertia-client';
 import { ApplyContract } from '@dudousxd/nestjs-inertia-client/server';
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Post } from '@nestjs/common';
 import { z } from 'zod';
 
 // Contract with both query and body

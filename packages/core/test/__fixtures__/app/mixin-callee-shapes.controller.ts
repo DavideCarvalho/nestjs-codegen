@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { TableFactory, factories, shorthand } from './table-callee-shapes';
+import { factories, shorthand, TableFactory } from './table-callee-shapes';
 import { Widget } from './table-factory';
 
 /** Static method on a class. */

@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { Widget, type WidgetDto, createTableController } from './table-factory';
+import { createTableController, Widget, type WidgetDto } from './table-factory';
 
 @Controller('/widgets/search')
 export class SearchWidgetsController extends createTableController(Widget, {

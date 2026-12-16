@@ -6,13 +6,13 @@ import { type CreatePostDto, type ListPostsQueryDto, PostResponseDto } from './d
 export class CrossFileController {
   @Get()
   @ApiResponse({ type: [PostResponseDto] })
-  list(@Query() query: ListPostsQueryDto): Promise<PostResponseDto[]> {
+  list(@Query() _query: ListPostsQueryDto): Promise<PostResponseDto[]> {
     return [] as any;
   }
 
   @Post()
   @ApiResponse({ type: PostResponseDto })
-  create(@Body() body: CreatePostDto): Promise<PostResponseDto> {
+  create(@Body() _body: CreatePostDto): Promise<PostResponseDto> {
     return {} as any;
   }
 }

@@ -27,8 +27,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ContractSource, RouteDescriptor } from '../discovery/types.js';
-import { type JsonSchema, schemaModuleToJsonSchema } from '../ir/schema-node-to-json-schema.js';
 import type { SchemaModule } from '../ir/schema-node.js';
+import { type JsonSchema, schemaModuleToJsonSchema } from '../ir/schema-node-to-json-schema.js';
 
 export interface OpenApiInfo {
   title?: string;

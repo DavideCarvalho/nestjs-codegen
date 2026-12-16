@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import fg from 'fast-glob';
 import type { ResolvedConfig } from './config/types.js';
@@ -216,7 +216,9 @@ async function readAll<T>(paths: readonly string[], read: (path: string) => Prom
   for (let i = 0; i < paths.length; i += READ_CONCURRENCY) {
     const batch = paths.slice(i, i + READ_CONCURRENCY);
     const texts = await Promise.all(batch.map(read));
-    batch.forEach((path, j) => out.set(path, texts[j] as T));
+    batch.forEach((path, j) => {
+      out.set(path, texts[j] as T);
+    });
   }
   return out;
 }

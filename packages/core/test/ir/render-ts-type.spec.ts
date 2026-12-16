@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type TsTypeContext, renderTsType } from '../../src/ir/render-ts-type.js';
+import { renderTsType, type TsTypeContext } from '../../src/ir/render-ts-type.js';
 import type { SchemaNode } from '../../src/ir/schema-node.js';
 
 function ctx(

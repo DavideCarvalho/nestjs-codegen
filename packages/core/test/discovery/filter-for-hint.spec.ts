@@ -1,11 +1,8 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tanstackQuery } from '@dudousxd/nestjs-codegen-tanstack';
 import { afterEach, describe, expect, it } from 'vitest';
 import { discoverContractsFast } from '../../src/discovery/contracts-fast.js';
 import type { FilterFieldType } from '../../src/discovery/types.js';
-import { emitApi } from '../../src/emit/emit-api.js';
 
 const FIXTURES = join(__dirname, '..', '__fixtures__', 'app');
 

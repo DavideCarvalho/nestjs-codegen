@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import type { SerializationMode } from '../config/types.js';
 import type {
   ContractSource,
@@ -9,7 +9,6 @@ import type {
   RouteDescriptor,
 } from '../discovery/types.js';
 import { mergeExclusive, resolveApiSlots } from '../extension/registry.js';
-import { requestShape } from '../extension/types.js';
 import type {
   ApiClientLayer,
   CodegenExtension,
@@ -17,6 +16,7 @@ import type {
   LeafModel,
   RequestModel,
 } from '../extension/types.js';
+import { requestShape } from '../extension/types.js';
 
 /**
  * Emits `api.ts` into `outDir` for all routes that carry a `.contract`.

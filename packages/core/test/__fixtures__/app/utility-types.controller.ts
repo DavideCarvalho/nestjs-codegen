@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Post } from '@nestjs/common';
 
 interface TriggerBody {
   name: string;
@@ -8,7 +8,7 @@ interface TriggerBody {
 @Controller('/api/triggers')
 export class UtilityTypesController {
   @Post()
-  trigger(@Body() body: TriggerBody): Promise<Record<string, unknown>> {
+  trigger(@Body() _body: TriggerBody): Promise<Record<string, unknown>> {
     return {} as any;
   }
 }

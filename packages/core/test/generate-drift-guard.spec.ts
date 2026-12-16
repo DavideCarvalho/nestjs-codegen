@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { zodAdapter } from '@dudousxd/nestjs-codegen-zod';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ResolvedConfig } from '../src/config/types.js';
-import { DriftGuardError, readManifest } from '../src/generate-manifest.js';
 import { generate } from '../src/generate.js';
+import { DriftGuardError, readManifest } from '../src/generate-manifest.js';
 
 function makeConfig(
   cwd: string,

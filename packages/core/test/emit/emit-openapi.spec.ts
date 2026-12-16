@@ -159,7 +159,7 @@ describe('buildOpenApiSpec', () => {
     });
     // recursion: Tag.children items $ref back to Tag
     const tag = spec.components.schemas.Tag;
-    expect((tag.properties?.children as Record<string, unknown>).items).toEqual({
+    expect((tag.properties!.children as Record<string, unknown>).items).toEqual({
       $ref: '#/components/schemas/Tag',
     });
   });

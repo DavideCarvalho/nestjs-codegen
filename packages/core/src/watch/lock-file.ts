@@ -1,5 +1,4 @@
-import { open } from 'node:fs/promises';
-import { mkdir, readFile, unlink } from 'node:fs/promises';
+import { mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const LOCK_FILE = '.watcher.lock';

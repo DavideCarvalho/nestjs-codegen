@@ -957,7 +957,7 @@ describe('runInit — tsconfig patching', () => {
 // ---------------------------------------------------------------------------
 
 describe('runInit — template engine scaffolding', () => {
-  async function runInitWithEngine(engine: string, engineDep: string) {
+  async function runInitWithEngine(_engine: string, engineDep: string) {
     // Write package.json with both react and the template engine dep
     // so that runInitInTmpDir doesn't overwrite the engine dep
     const pkg = {

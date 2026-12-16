@@ -67,7 +67,7 @@ describe('createFetcher', () => {
     const api = createFetcher({ fetch: fetch as unknown as typeof globalThis.fetch });
     const out = await api.get<{ ok: boolean }>('/x');
     expect(out).toEqual({ ok: true });
-    expect((fetch.mock.calls[0]?.[1] as RequestInit).headers).toMatchObject({
+    expect((fetch.mock.calls[0]![1] as RequestInit).headers).toMatchObject({
       accept: 'application/json',
     });
   });
@@ -76,7 +76,7 @@ describe('createFetcher', () => {
     const fetch = vi.fn(async () => jsonResponse({ id: 1 }));
     const api = createFetcher({ fetch: fetch as unknown as typeof globalThis.fetch });
     await api.post('/x', { body: { a: 1 } });
-    const init = fetch.mock.calls[0]?.[1] as RequestInit;
+    const init = fetch.mock.calls[0]![1] as RequestInit;
     expect(init.body).toBe('{"a":1}');
     expect(init.headers).toMatchObject({ 'content-type': 'application/json' });
   });
@@ -89,7 +89,7 @@ describe('createFetcher', () => {
       body: { type: 'MEL', date: '2026-06-30', file },
       multipart: true,
     });
-    const init = fetch.mock.calls[0]?.[1] as RequestInit;
+    const init = fetch.mock.calls[0]![1] as RequestInit;
     expect(init.body).toBeInstanceOf(FormData);
     const fd = init.body as FormData;
     expect(fd.get('type')).toBe('MEL');
@@ -105,7 +105,7 @@ describe('createFetcher', () => {
     const a = new Blob(['a'], { type: 'text/csv' });
     const b = new Blob(['b'], { type: 'text/csv' });
     await api.post('/upload', { body: { files: [a, b] }, multipart: true });
-    const init = fetch.mock.calls[0]?.[1] as RequestInit;
+    const init = fetch.mock.calls[0]![1] as RequestInit;
     const fd = init.body as FormData;
     expect(fd.getAll('files')).toHaveLength(2);
   });
@@ -216,7 +216,7 @@ describe('createFetcher', () => {
         transformer,
       });
       await api.post('/x', { body: { when: new Date('2026-06-10T00:00:00.000Z') } });
-      const init = fetch.mock.calls[0]?.[1] as RequestInit;
+      const init = fetch.mock.calls[0]![1] as RequestInit;
       expect(init.body).toBe('{"when":{"__d":"2026-06-10T00:00:00.000Z"}}');
     });
 
@@ -258,7 +258,7 @@ describe('createFetcher — fetchBlob / fetchRaw (binary + headers escape hatch)
     const fetch = vi.fn(async () => new Response(new Blob(['x']), { status: 200 }));
     const api = createFetcher({ fetch: fetch as unknown as typeof globalThis.fetch });
     await api.fetchBlob('/x');
-    expect((fetch.mock.calls[0]?.[1] as RequestInit).method).toBe('GET');
+    expect((fetch.mock.calls[0]![1] as RequestInit).method).toBe('GET');
   });
 
   it('deserialize hook is NOT applied to a blob response', async () => {
@@ -353,7 +353,7 @@ describe('fetcher.sse — server-sent events streaming', () => {
     }
     expect(seen).toEqual([1, 2]);
     // accept header negotiates the event-stream content type
-    expect((fetch.mock.calls[0]?.[1] as RequestInit).headers).toMatchObject({
+    expect((fetch.mock.calls[0]![1] as RequestInit).headers).toMatchObject({
       accept: 'text/event-stream',
     });
   });

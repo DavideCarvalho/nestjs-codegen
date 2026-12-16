@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defineExtension } from '../../src/extension/index.js';
 import type { ApiClientLayer, CodegenExtension, LeafModel } from '../../src/extension/index.js';
+import { defineExtension } from '../../src/extension/index.js';
 
 describe('extension contract', () => {
   it('defineExtension returns the extension unchanged', () => {

@@ -1,4 +1,3 @@
-export { defineExtension, requestShape } from './types.js';
 export type {
   ApiClientLayer,
   ApiHeaderContribution,
@@ -10,3 +9,4 @@ export type {
   RequestModel,
   RequestShape,
 } from './types.js';
+export { defineExtension, requestShape } from './types.js';

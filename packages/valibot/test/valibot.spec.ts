@@ -1,5 +1,5 @@
-import { extractSchemaFromDto } from '@dudousxd/nestjs-codegen';
 import type { SchemaModule, SchemaNode } from '@dudousxd/nestjs-codegen';
+import { extractSchemaFromDto } from '@dudousxd/nestjs-codegen';
 import { Project } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { valibotAdapter } from '../src/index.js';

@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { inviteBody, noteContract } from './schemas';
-import { ZodPipe, contractSchema, zodPipe } from './zod.pipe';
+import { contractSchema, ZodPipe, zodPipe } from './zod.pipe';
 
 class LegacyDto {
   name!: string;

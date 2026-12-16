@@ -1,5 +1,11 @@
 # @dudousxd/nestjs-codegen-zod
 
+## 1.0.0
+
+### Major Changes
+
+- [#155](https://github.com/DavideCarvalho/nestjs-codegen/pull/155) [`c483030`](https://github.com/DavideCarvalho/nestjs-codegen/commit/c4830305c8cff763e576251de2bb25f503cd2dfb) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Refresh dependencies to their latest versions and promote every package still at 0.x to 1.0.0.
+
 ## 0.6.0
 
 ### Minor Changes

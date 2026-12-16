@@ -10,7 +10,9 @@
   "bugs": {
     "url": "https://github.com/DavideCarvalho/nestjs-codegen/issues"
   },
-  "keywords": ["tanstack-intent"],
+  "keywords": [
+    "tanstack-intent"
+  ],
   "description": "Framework-neutral runtime for nestjs-codegen output: typed fetcher with optional superjson transformer. No Inertia dependency.",
   "license": "MIT",
   "author": "Davi Carvalho <davi@goflip.ai>",
@@ -41,7 +43,12 @@
     }
   },
   "sideEffects": false,
-  "files": ["dist", "README.md", "CHANGELOG.md", "skills"],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "skills"
+  ],
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
@@ -64,13 +71,13 @@
     }
   },
   "devDependencies": {
-    "@nestjs/common": "12.6.3",
-    "@types/node": "20.19.43",
+    "@nestjs/common": "12.7.1",
+    "@types/node": "26.6.12",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "superjson": "2.2.7",
-    "typescript": "5.9.3",
-    "vitest": "4.1.12"
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"

@@ -19,19 +19,19 @@ class CreatePostBody {
 export class DtoController {
   @Get()
   @ApiResponse({ type: [PostDto] })
-  list(@Query() query: ListPostsQuery): Promise<PostDto[]> {
+  list(@Query() _query: ListPostsQuery): Promise<PostDto[]> {
     return [] as any;
   }
 
   @Post()
   @ApiResponse({ type: PostDto })
-  create(@Body() body: CreatePostBody): Promise<PostDto> {
+  create(@Body() _body: CreatePostBody): Promise<PostDto> {
     return {} as any;
   }
 
   @Get(':id')
   @ApiResponse({ type: PostDto })
-  show(@Param('id') id: string): Promise<PostDto> {
+  show(@Param('id') _id: string): Promise<PostDto> {
     return {} as any;
   }
 }

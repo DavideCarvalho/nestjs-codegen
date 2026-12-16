@@ -16,7 +16,7 @@ export class CrossFileInterfaceController {
   }
 
   @Post('/telemetry')
-  create(@Body() body: TelemetryBody): Promise<void> {
+  create(@Body() _body: TelemetryBody): Promise<void> {
     return {} as any;
   }
 

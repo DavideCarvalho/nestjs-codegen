@@ -56,7 +56,7 @@ describe('zod 3 schema pipes', () => {
 
   it('types a whole @Query(new ZodPipe(schema)), coerce and defaults included', () => {
     expect(contract('zod3Pipes.list').query).toBe(
-      '{ search?: string | undefined; page?: number | undefined; archived?: "true" | "false" | undefined }',
+      '{ search?: string | undefined; page?: number; archived?: "true" | "false" | undefined }',
     );
   });
 

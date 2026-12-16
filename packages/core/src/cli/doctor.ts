@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { runCodegen } from './codegen.js';
 import {
   INERTIA_TSCONFIG_TEMPLATE,
-  TSCONFIG_INERTIA_TEMPLATE,
   patchNestCliJson,
   patchTsconfigExclude,
   runInit,
+  TSCONFIG_INERTIA_TEMPLATE,
 } from './init.js';
 
 interface Check {
@@ -423,7 +423,7 @@ export async function runDoctor(opts: { cwd: string; fix?: boolean }): Promise<n
         console.log(`  \x1b[34m⚡\x1b[0m ${check.name} \x1b[34m(fixed)\x1b[0m`);
         fixed++;
         continue;
-      } catch (err) {
+      } catch (_err) {
         console.log(`  \x1b[31m✗\x1b[0m ${check.name} \x1b[31m(auto-fix failed)\x1b[0m`);
         if (check.fix) console.log(`    \x1b[2m${check.fix}\x1b[0m`);
         hasFailures = true;

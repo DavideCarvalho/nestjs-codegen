@@ -18,12 +18,12 @@ import {
   createExtensionContext,
 } from './extension/registry.js';
 import {
-  DriftGuardError,
-  type EntryPoint,
   computeConfigHash,
   computeConfigKeyHashes,
   computeInputsHash,
+  DriftGuardError,
   diffConfigKeyHashes,
+  type EntryPoint,
   isManifestFresh,
   listOutputFiles,
   readInput,

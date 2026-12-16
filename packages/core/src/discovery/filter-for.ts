@@ -240,7 +240,7 @@ export function extractFilterForHints(
  */
 export function extractApplyFilterInfo(
   method: MethodDeclaration,
-  sourceFile: SourceFile,
+  _sourceFile: SourceFile,
   project: Project,
   mixin?: MixinBinding | undefined,
   controllerClass?: ClassDeclaration | undefined,
@@ -441,7 +441,7 @@ function collectEntityFields(
  */
 function resolveRelationEntity(
   prop: PropertyDeclaration,
-  sourceFile: SourceFile,
+  _sourceFile: SourceFile,
   project: Project,
 ): ClassDeclaration | null {
   // Try from decorator argument: @OneToMany({ entity: () => Task, ... })
@@ -523,7 +523,7 @@ function resolveDeclaredEntity(
   if (!entityInit || !Node.isIdentifier(entityInit)) return undefined;
 
   const resolved = findType(entityInit.getText(), filterClass.getSourceFile(), project);
-  if (!resolved || resolved.kind !== 'class') return undefined;
+  if (resolved?.kind !== 'class') return undefined;
   return resolved.decl as ClassDeclaration;
 }
 

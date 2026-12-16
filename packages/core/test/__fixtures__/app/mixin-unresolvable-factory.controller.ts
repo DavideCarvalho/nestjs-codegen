@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { PlainBase, makeTableController } from './table-callee-shapes';
+import { makeTableController, PlainBase } from './table-callee-shapes';
 import { Widget } from './table-factory';
 
 /**

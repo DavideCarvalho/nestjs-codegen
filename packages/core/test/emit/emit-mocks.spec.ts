@@ -5,10 +5,10 @@ import { Project } from 'ts-morph';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RouteDescriptor } from '../../src/discovery/types.js';
 import { buildMocksFile, emitMocks } from '../../src/emit/emit-mocks.js';
-import { MOCK_GEN_RUNTIME } from '../../src/emit/mock-gen-runtime.js';
 import { generateMock, makeRng } from '../../src/emit/mock-gen.js';
-import { schemaModuleToJsonSchema } from '../../src/ir/schema-node-to-json-schema.js';
+import { MOCK_GEN_RUNTIME } from '../../src/emit/mock-gen-runtime.js';
 import type { SchemaModule } from '../../src/ir/schema-node.js';
+import { schemaModuleToJsonSchema } from '../../src/ir/schema-node-to-json-schema.js';
 
 const userResponse: SchemaModule = {
   root: {

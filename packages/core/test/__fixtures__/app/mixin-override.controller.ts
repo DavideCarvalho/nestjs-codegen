@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { ApplyFilter, Widget, createTableController } from './table-factory';
+import { ApplyFilter, createTableController, Widget } from './table-factory';
 
 // Bound to a const so the override can reference the factory's products in its
 // own decorators — a class cannot reference itself at decoration time. This is

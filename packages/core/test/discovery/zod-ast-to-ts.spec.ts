@@ -3,7 +3,7 @@
  * Uses ts-morph in-memory projects to parse snippets and feed AST nodes
  * to the walker, mirroring the zod-to-ts.spec.ts behaviour surface.
  */
-import { Project, SyntaxKind } from 'ts-morph';
+import { Project } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { zodAstToTs } from '../../src/discovery/contracts-fast.js';
 import { parseDefineContractCall } from '../../src/discovery/zod-ast-to-ts.js';

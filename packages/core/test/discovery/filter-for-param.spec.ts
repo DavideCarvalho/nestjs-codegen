@@ -91,7 +91,7 @@ describe('@FilterFor method-parameter type inference (emit)', () => {
     const cs = routes.find((r) => r.contract?.contractSource.filterFields?.length)?.contract
       ?.contractSource;
     const byName = Object.fromEntries(
-      (cs?.filterFieldTypes as FilterFieldType[]).map((f) => [f.name, f]),
+      (cs!.filterFieldTypes as FilterFieldType[]).map((f) => [f.name, f]),
     );
     expect(byName.minAge.kind).toBe('number');
     expect(byName.state.typeRef?.name).toBe('Status');
@@ -118,7 +118,7 @@ describe('@FilterFor method-parameter type inference (emit)', () => {
     const cs = routes.find((r) => r.contract?.contractSource.filterFields?.length)?.contract
       ?.contractSource;
     const byName = Object.fromEntries(
-      (cs?.filterFieldTypes as FilterFieldType[]).map((f) => [f.name, f]),
+      (cs!.filterFieldTypes as FilterFieldType[]).map((f) => [f.name, f]),
     );
     expect(byName.role.typeRef?.name).toBe('Role');
     expect(byName.tier.typeRef?.name).toBe('Tier');
@@ -151,7 +151,7 @@ describe('@FilterFor method-parameter type inference (emit)', () => {
     const cs = routes.find((r) => r.contract?.contractSource.filterFields?.length)?.contract
       ?.contractSource;
     const byName = Object.fromEntries(
-      (cs?.filterFieldTypes as FilterFieldType[]).map((f) => [f.name, f]),
+      (cs!.filterFieldTypes as FilterFieldType[]).map((f) => [f.name, f]),
     );
     expect(byName.state.enumValues).toEqual(['open', 'closed']);
     expect(byName.level.enumValues).toEqual(['1', '2']);

@@ -6,5 +6,5 @@ export const NOTE_MAX = 2000;
 
 @Injectable()
 export class NotesService {
-  constructor(private readonly moduleRef: ModuleRef) {}
+  constructor(readonly _moduleRef: ModuleRef) {}
 }

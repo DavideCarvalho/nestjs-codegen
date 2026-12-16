@@ -386,7 +386,7 @@ function buildNestedReference(
 
   const schemaName = aliasFor(schemaBase, ctx);
   const resolved = findType(className, fromFile, ctx.project);
-  if (!resolved || resolved.kind !== 'class') {
+  if (resolved?.kind !== 'class') {
     return { kind: 'object', fields: [], passthrough: true };
   }
 

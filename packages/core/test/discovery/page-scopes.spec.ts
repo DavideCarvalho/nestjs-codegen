@@ -10,11 +10,11 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { zodAdapter } from '@dudousxd/nestjs-codegen-zod';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolveConfig } from '../../src/config/load-config.js';
 import { discoverPageScopes, discoverPages } from '../../src/discovery/pages.js';
-import { computeInputsHash } from '../../src/generate-manifest.js';
 import { generate } from '../../src/generate.js';
+import { computeInputsHash } from '../../src/generate-manifest.js';
 
 const cwd = resolve(__dirname, '../__fixtures__/pages-multi');
 const base = { propsExport: 'ComponentProps', componentNameStrategy: 'relative-no-ext' } as const;

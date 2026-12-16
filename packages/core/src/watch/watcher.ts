@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import chokidar from 'chokidar';
+import picomatch from 'picomatch';
 import type { ResolvedConfig } from '../config/types.js';
 import { PersistentDiscovery } from '../discovery/contracts-fast.js';
-import { allPageGlobs } from '../discovery/pages.js';
+import { allPageGlobs, globStaticBase } from '../discovery/pages.js';
 import type { RouteDescriptor } from '../discovery/types.js';
-import { DriftGuardError, type EntryPoint, readManifest } from '../generate-manifest.js';
 import { generate } from '../generate.js';
+import { DriftGuardError, type EntryPoint, readManifest } from '../generate-manifest.js';
 import { acquireLock } from './lock-file.js';
 
 const PAGES_DEBOUNCE_MS = 150;
@@ -40,6 +41,29 @@ export interface WatchOptions {
 
 /** No-op watcher returned when the lock is already held. */
 const NO_OP_WATCHER: Watcher = { close: async () => {} };
+
+/**
+ * Chokidar 4+ dropped glob support. Watch the static base directory of each glob
+ * and filter events with picomatch, preserving the previous glob semantics.
+ */
+function watchGlobs(globs: string[], cwd: string) {
+  const hasGlobs = globs.length > 0;
+  const matcher = hasGlobs ? picomatch(globs, { dot: true }) : null;
+  const bases = hasGlobs
+    ? [...new Set(globs.map((glob) => resolve(cwd, globStaticBase(glob) || '.')))]
+    : [resolve(cwd, '.nestjs-codegen-no-pages')];
+  const watcher = chokidar.watch(bases, {
+    ignoreInitial: true,
+    persistent: true,
+    awaitWriteFinish: { stabilityThreshold: 80, pollInterval: 20 },
+  });
+  const matches = (file: string): boolean => {
+    if (!matcher) return false;
+    const rel = relative(cwd, file).split(sep).join('/');
+    return matcher(rel) || matcher(file);
+  };
+  return { watcher, matches };
+}
 
 /**
  * Start two chokidar watchers:
@@ -186,16 +210,7 @@ export async function watch(
 
   // No `pages` config → watch a path that matches nothing (pages are Inertia-only).
   const pageGlobs = allPageGlobs(config);
-  const pagesWatcher = chokidar.watch(
-    (pageGlobs.length ? pageGlobs : ['.nestjs-codegen-no-pages']).map((glob) =>
-      join(config.codegen.cwd, glob),
-    ),
-    {
-      ignoreInitial: true,
-      persistent: true,
-      awaitWriteFinish: { stabilityThreshold: 80, pollInterval: 20 },
-    },
-  );
+  const pagesWatcher = watchGlobs(pageGlobs, config.codegen.cwd);
 
   function schedulePagesRegenerate(): void {
     if (pagesDebounceTimer !== undefined) {
@@ -217,9 +232,15 @@ export async function watch(
     }, PAGES_DEBOUNCE_MS);
   }
 
-  pagesWatcher.on('add', schedulePagesRegenerate);
-  pagesWatcher.on('change', schedulePagesRegenerate);
-  pagesWatcher.on('unlink', schedulePagesRegenerate);
+  pagesWatcher.watcher.on('add', (p) => {
+    if (pagesWatcher.matches(p)) schedulePagesRegenerate();
+  });
+  pagesWatcher.watcher.on('change', (p) => {
+    if (pagesWatcher.matches(p)) schedulePagesRegenerate();
+  });
+  pagesWatcher.watcher.on('unlink', (p) => {
+    if (pagesWatcher.matches(p)) schedulePagesRegenerate();
+  });
 
   // ── Contracts watcher (static AST discovery via ts-morph) ────────────────────
   let contractsDebounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -229,11 +250,7 @@ export async function watch(
   // Whether a file in that window was created or deleted rather than edited.
   let pendingAddedOrRemoved = false;
 
-  const contractsWatcher = chokidar.watch(join(config.codegen.cwd, config.contracts.glob), {
-    ignoreInitial: true,
-    persistent: true,
-    awaitWriteFinish: { stabilityThreshold: 80, pollInterval: 20 },
-  });
+  const contractsWatcher = watchGlobs([config.contracts.glob], config.codegen.cwd);
 
   function scheduleContractsRegenerate(changedPath?: string, addedOrRemoved = false): void {
     if (typeof changedPath === 'string') pendingChangedPaths.add(changedPath);
@@ -271,23 +288,31 @@ export async function watch(
     }, config.contracts.debounceMs);
   }
 
-  contractsWatcher.on('add', (p) => scheduleContractsRegenerate(p, true));
-  contractsWatcher.on('change', (p) => scheduleContractsRegenerate(p));
-  contractsWatcher.on('unlink', (p) => scheduleContractsRegenerate(p, true));
+  contractsWatcher.watcher.on('add', (p) => {
+    if (contractsWatcher.matches(p)) scheduleContractsRegenerate(p, true);
+  });
+  contractsWatcher.watcher.on('change', (p) => {
+    if (contractsWatcher.matches(p)) scheduleContractsRegenerate(p);
+  });
+  contractsWatcher.watcher.on('unlink', (p) => {
+    if (contractsWatcher.matches(p)) scheduleContractsRegenerate(p, true);
+  });
 
   // ── DTO watcher (forms.ts synthesis from class-validator DTOs) ───────────────
   // DTO classes live in *.dto.ts files (not matched by the controller glob), but
   // changes to them affect the synthesized form schemas. Re-run discovery (which
   // re-emits forms.ts) on any DTO change, reusing the contracts debounce.
-  const formsWatcher = chokidar.watch(join(config.codegen.cwd, config.forms.watch), {
-    ignoreInitial: true,
-    persistent: true,
-    awaitWriteFinish: { stabilityThreshold: 80, pollInterval: 20 },
-  });
+  const formsWatcher = watchGlobs([config.forms.watch], config.codegen.cwd);
 
-  formsWatcher.on('add', (p) => scheduleContractsRegenerate(p, true));
-  formsWatcher.on('change', (p) => scheduleContractsRegenerate(p));
-  formsWatcher.on('unlink', (p) => scheduleContractsRegenerate(p, true));
+  formsWatcher.watcher.on('add', (p) => {
+    if (formsWatcher.matches(p)) scheduleContractsRegenerate(p, true);
+  });
+  formsWatcher.watcher.on('change', (p) => {
+    if (formsWatcher.matches(p)) scheduleContractsRegenerate(p);
+  });
+  formsWatcher.watcher.on('unlink', (p) => {
+    if (formsWatcher.matches(p)) scheduleContractsRegenerate(p, true);
+  });
 
   // A tracked input may be a file discovery parsed (a filter class), so route it
   // through the contracts path: rediscovery refreshes it if it is in the Project
@@ -301,7 +326,7 @@ export async function watch(
   // The scan takes milliseconds; the tracked-inputs watcher starts empty and has nothing to scan.
   await Promise.all(
     [pagesWatcher, contractsWatcher, formsWatcher].map(
-      (w) => new Promise<void>((resolveReady) => w.once('ready', () => resolveReady())),
+      (w) => new Promise<void>((resolveReady) => w.watcher.once('ready', () => resolveReady())),
     ),
   );
 
@@ -315,9 +340,9 @@ export async function watch(
         clearTimeout(contractsDebounceTimer);
         contractsDebounceTimer = undefined;
       }
-      await pagesWatcher.close();
-      await contractsWatcher.close();
-      await formsWatcher.close();
+      await pagesWatcher.watcher.close();
+      await contractsWatcher.watcher.close();
+      await formsWatcher.watcher.close();
       await trackedWatcher.close();
       await lock.release();
     },

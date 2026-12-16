@@ -2,7 +2,7 @@ import { Body, HttpCode, Post } from '@nestjs/common';
 // `Paginated` and `ApplyFilter` are imported rather than redeclared so these
 // factories produce contracts that print identically to the plain one — the
 // tests can then assert the callee SHAPE is what changed, nothing else.
-import { ApplyFilter, type Paginated, createTableController } from './table-factory';
+import { ApplyFilter, createTableController, type Paginated } from './table-factory';
 
 // Local copy of the simulated `@Filterable` (the plain fixture keeps its own,
 // unexported, so this file can be read on its own).

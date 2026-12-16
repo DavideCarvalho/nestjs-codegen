@@ -9,17 +9,14 @@
  *   - discoverContractsFast with missing tsconfig (fallback project)
  *   - @ApplyContract with unresolvable identifier, non-identifier/non-call arg
  */
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Project, SyntaxKind } from 'ts-morph';
+import { Project } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import {
-  deriveClassSegment,
-  deriveRouteName,
   discoverContractsFast,
   extractDtoContract,
   joinPaths,
-  resolveRouteName,
   zodAstToTs,
 } from '../../src/discovery/contracts-fast.js';
 
@@ -712,7 +709,7 @@ describe('discoverContractsFast — @ApplyContract edge cases', () => {
       skipFileDependencyResolution: true,
       compilerOptions: { strict: false },
     });
-    const sf = project.createSourceFile(
+    const _sf = project.createSourceFile(
       '/tmp/test-unresolvable-contract.ts',
       `
       import { Controller, Get } from '@nestjs/common';
@@ -740,7 +737,7 @@ describe('discoverContractsFast — @ApplyContract edge cases', () => {
 
   it('skips method with @ApplyContract when no HTTP verb decorator present', async () => {
     // This tests the `if (!httpMethod) continue;` branch inside @ApplyContract handling
-    const { sf, project } = makeSourceFileFromCode(`
+    makeSourceFileFromCode(`
       import { Controller } from '@nestjs/common';
 
       const myContract = defineContract({
@@ -912,7 +909,7 @@ describe('extractDtoContract — typeRef resolution', () => {
 
 describe('discoverContractsFast — @Controller with array path', () => {
   it('handles controller prefix as first element of array literal', async () => {
-    const { sf, project } = makeSourceFileFromCode(`
+    const { sf } = makeSourceFileFromCode(`
       import { Controller, Get } from '@nestjs/common';
 
       @Controller(['/api/items'])

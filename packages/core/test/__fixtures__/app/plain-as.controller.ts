@@ -16,7 +16,7 @@ export class PlainAsController {
   }
 
   @Post()
-  create(@Body() body: ItemDto): Promise<ItemDto> {
+  create(@Body() _body: ItemDto): Promise<ItemDto> {
     return {} as any;
   }
 }

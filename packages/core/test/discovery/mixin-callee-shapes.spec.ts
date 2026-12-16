@@ -98,7 +98,7 @@ describe('mixin controller reached through a property-access callee', () => {
     // of letting the namespace form drift silently.
     expect(
       routes.find((r) => r.path === '/namespaced/search')?.contract?.contractSource.response,
-    ).toBe('tables.Paginated<Widget>');
+    ).toBe('tables.Paginated<tables.Widget>');
   });
 
   it('stays silent on the shapes it resolves', async () => {

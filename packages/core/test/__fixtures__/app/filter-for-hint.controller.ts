@@ -1,7 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 
 // ── Simulated nestjs-filter decorators (same shape as the real ones) ────────
-function Property(_opts?: unknown): PropertyDecorator {
+function _Property(_opts?: unknown): PropertyDecorator {
   return () => {};
 }
 function Filterable(_opts?: unknown): ClassDecorator {

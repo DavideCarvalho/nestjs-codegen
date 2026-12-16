@@ -4,7 +4,7 @@
  * asserts that the returned RouteDescriptor matches what the heavy probe
  * would produce.
  */
-import { dirname, join, resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zodAdapter } from '@dudousxd/nestjs-codegen-zod';
 import { Project } from 'ts-morph';

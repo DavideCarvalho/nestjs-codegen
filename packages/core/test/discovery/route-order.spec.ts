@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { Project } from 'ts-morph';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  PersistentDiscovery,
   discoverContractsFast,
   extractAllRoutes,
+  PersistentDiscovery,
 } from '../../src/discovery/contracts-fast.js';
 
 /**

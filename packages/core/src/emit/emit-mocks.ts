@@ -147,4 +147,4 @@ export async function emitMocks(
 
 // Re-export the lowering so callers/tests can build richer response schemas when
 // response IR becomes available.
-export { schemaModuleToJsonSchema, REF_PREFIX };
+export { REF_PREFIX, schemaModuleToJsonSchema };

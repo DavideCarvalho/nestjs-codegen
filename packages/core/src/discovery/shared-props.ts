@@ -216,7 +216,7 @@ function extractShareType(
 function resolveIdentifierToImportRef(
   id: Node,
   sourceFile: SourceFile,
-  project: Project,
+  _project: Project,
 ): { importPath: string; exportName: string } | null {
   if (!Node.isIdentifier(id)) return null;
   const name = id.getText();

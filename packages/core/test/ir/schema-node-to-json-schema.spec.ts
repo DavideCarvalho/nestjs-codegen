@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { SchemaModule, SchemaNode } from '../../src/ir/schema-node.js';
 import {
   parseLiteral,
   schemaModuleToJsonSchema,
   schemaNodeToJsonSchema,
 } from '../../src/ir/schema-node-to-json-schema.js';
-import type { SchemaModule, SchemaNode } from '../../src/ir/schema-node.js';
 
 describe('parseLiteral', () => {
   it('parses single- and double-quoted strings', () => {

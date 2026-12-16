@@ -17,9 +17,9 @@ export class NamedQueryController {
   @Get()
   @ApiResponse({ type: StatsDto })
   list(
-    @Query('kind') kind: string,
-    @Query('years', new ParseArrayPipe({ items: Number, optional: true })) years?: number[],
-    @Query('q') q?: string | string[],
+    @Query('kind') _kind: string,
+    @Query('years', new ParseArrayPipe({ items: Number, optional: true })) _years?: number[],
+    @Query('q') _q?: string | string[],
   ): Promise<StatsDto> {
     return {} as never;
   }

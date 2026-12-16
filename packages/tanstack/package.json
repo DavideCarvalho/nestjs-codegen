@@ -10,7 +10,9 @@
   "bugs": {
     "url": "https://github.com/DavideCarvalho/nestjs-codegen/issues"
   },
-  "keywords": ["tanstack-intent"],
+  "keywords": [
+    "tanstack-intent"
+  ],
   "description": "TanStack Query client layer for @dudousxd/nestjs-codegen — emits queryOptions/mutationOptions handles in the generated api.ts.",
   "license": "MIT",
   "author": "Davi Carvalho <davi@goflip.ai>",
@@ -31,21 +33,26 @@
     }
   },
   "sideEffects": false,
-  "files": ["dist", "README.md", "CHANGELOG.md", "skills"],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "skills"
+  ],
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-codegen": ">=0.3.0 <1"
+    "@dudousxd/nestjs-codegen": ">=0.3.0 <2"
   },
   "devDependencies": {
     "@dudousxd/nestjs-codegen": "workspace:*",
-    "@types/node": "20.19.43",
+    "@types/node": "26.6.12",
     "ts-morph": "28.0.0",
-    "typescript": "5.9.3",
-    "vitest": "4.1.12"
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"

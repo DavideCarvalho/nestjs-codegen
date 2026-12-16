@@ -12,7 +12,7 @@ export class CrossFileNestedController {
 
   @Post()
   @ApiResponse({ type: CommentDto })
-  create(@Body() body: CreateCommentDto): Promise<CommentDto> {
+  create(@Body() _body: CreateCommentDto): Promise<CommentDto> {
     return {} as any;
   }
 }

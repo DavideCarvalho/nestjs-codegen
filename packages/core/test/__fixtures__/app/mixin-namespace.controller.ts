@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
-import { Widget } from './table-factory';
 import * as tables from './table-factory';
+import { Widget } from './table-factory';
 
 /**
  * Namespace import — the factory is reached through the module object.

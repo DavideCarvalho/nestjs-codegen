@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EnumMember, Project } from 'ts-morph';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { discoverContractsFast } from '../../src/discovery/contracts-fast.js';
+import { discoverContractsFast, PersistentDiscovery } from '../../src/discovery/contracts-fast.js';
 import { findTypeInFile } from '../../src/discovery/type-ref-resolution.js';
 
 /**
@@ -102,6 +102,24 @@ describe('programs built by a cold pass', () => {
 
     expect(together.every(([, response]) => typeof response === 'string')).toBe(true);
     expect(together).toEqual(alone);
+  });
+});
+
+describe('a watch pass that changes nothing a factory reads', () => {
+  it('prints what a cold pass prints', async () => {
+    const root = await factoryApp([1, 2, 3, 4]);
+    const plain = (route: string) => `import { Controller, Get } from '@nestjs/common';
+@Controller('plain')
+export class PlainController { @Get('${route}') read(): Promise<number> { return null as never; } }
+`;
+    const file = join(root, 'src/plain.controller.ts');
+    await writeFile(file, plain('one'));
+    const options = { cwd: root, glob: 'src/**/*.controller.ts' };
+    const watched = await PersistentDiscovery.create(options);
+    watched.discover();
+
+    await writeFile(file, plain('another'));
+    expect(await watched.rediscover([file])).toEqual(await discoverContractsFast(options));
   });
 });
 

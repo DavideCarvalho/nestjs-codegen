@@ -26,7 +26,7 @@ Byte for byte, manifests included, against the baseline build:
 
 ## What changed
 
-- **One program for all factory-built controllers.** Their response types need a type-checked program. Controllers were added to it one at a time, and each addition threw the program away. They now all go in first. Each controller still gets a type checker of its own, because the order of a union's members depends on what a checker saw before.
+- **One program for all factory-built controllers.** Their response types need a type-checked program. Controllers were added to it one at a time, and each addition threw the program away. They now all go in first. In a cold pass each controller still gets a type checker of its own, because the order of a union's members depends on what a checker saw before. After an edit to a file they read, one checker serves them all, as it did before: union order can then differ from a cold run.
 - **Their printed types are kept between watch passes** while nothing they read has changed.
 - **Enum values are read from the source** when they are literals or count up from one. Asking the type checker built a program over everything the controllers import.
 

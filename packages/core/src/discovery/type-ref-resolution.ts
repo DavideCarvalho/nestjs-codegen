@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import {
   type ClassDeclaration,
+  type EnumDeclaration,
   type InterfaceDeclaration,
   Node,
   type Project,
@@ -72,6 +73,42 @@ export type TypeDeclResult =
   | { kind: 'enum'; members: string[] };
 
 /**
+ * The value of each member of `decl`, undefined where it is not static.
+ *
+ * Read off the syntax when that settles it, which is a literal or the number
+ * after the last one. The checker gives the same answer, but asking it builds a
+ * program over everything the loaded files import — in an app whose controllers
+ * reach its services, all of it. It is asked only about what is left: a member
+ * computed from others, or one after it.
+ */
+function enumValues(decl: EnumDeclaration): Array<string | number | undefined> {
+  const values: Array<string | number | undefined> = [];
+  // An ambient enum's members have no value unless they state one.
+  const counts = !decl.isAmbient();
+  let next: number | undefined = 0;
+  for (const member of decl.getMembers()) {
+    const init = member.getInitializer();
+    const literal: string | number | undefined = init
+      ? literalValue(init)
+      : counts
+        ? next
+        : undefined;
+    const value: string | number | undefined = literal ?? member.getValue();
+    values.push(value);
+    next = typeof value === 'number' ? value + 1 : undefined;
+  }
+  return values;
+}
+
+function literalValue(node: Node): string | number | undefined {
+  if (Node.isStringLiteral(node) || Node.isNoSubstitutionTemplateLiteral(node)) {
+    return node.getLiteralValue();
+  }
+  if (Node.isNumericLiteral(node)) return Number(node.compilerNode.text);
+  return undefined;
+}
+
+/**
  * Try to find a type declaration (class, interface, type alias, enum) in a source file.
  */
 export function findTypeInFile(name: string, file: SourceFile): TypeDeclResult | null {
@@ -94,8 +131,9 @@ export function findTypeInFile(name: string, file: SourceFile): TypeDeclResult |
 
   const enumDecl = file.getEnum(name);
   if (enumDecl) {
-    const members = enumDecl.getMembers().map((m) => {
-      const val = m.getValue();
+    const values = enumValues(enumDecl);
+    const members = enumDecl.getMembers().map((m, index) => {
+      const val = values[index];
       // String value → quoted literal ("active"); numeric value → numeric
       // literal (1). Fall back to the member NAME only when the value can't be
       // resolved statically (e.g. a computed member).

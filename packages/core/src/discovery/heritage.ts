@@ -1,9 +1,12 @@
+import { dirname, join } from 'node:path';
 import {
   type ClassDeclaration,
   FileSystemRefreshResult,
   type MethodDeclaration,
   Node,
   Project,
+  type SourceFile,
+  ts,
 } from 'ts-morph';
 import { DiskFingerprints } from './disk-fingerprints.js';
 import { UnresolvedImports } from './unresolved-imports.js';
@@ -457,11 +460,27 @@ function resolvePropertyClassReference(
  * lazily on the first mixin controller and reused: the cold path drops it after a
  * pass, and the watcher keeps it and brings it up to date with the disk instead
  * (see {@link invalidateMixinTypeProject}).
+ *
+ * Every mixin controller goes in before the first query (see
+ * {@link addMixinControllers}): a file added afterwards discards the program, and
+ * building it again once per controller was most of a cold pass.
  */
 let mixinTypeProject: Project | undefined;
 let mixinFiles = new DiskFingerprints();
 let mixinStale = false;
 let mixinUnresolved = new UnresolvedImports();
+/** Whether the controllers of the pass under way still have to be added. */
+let mixinPassStart = true;
+/** The checker of the class last asked about, while no refreshed program is in use. */
+let mixinChecker: { program: ts.Program; cls: Node; checker: ts.TypeChecker } | undefined;
+/**
+ * What each inherited method printed as, for as long as its program stands. A
+ * watch pass that changed nothing a mixin reads asks the same program the same
+ * questions.
+ */
+const mixinReturnTypes = new WeakMap<ts.Program, Map<string, string | undefined>>();
+/** Set once a program has been brought up to date, which one checker then serves. */
+let mixinRefreshed = false;
 
 function getMixinTypeProject(): Project {
   if (mixinTypeProject && mixinStale && !refreshMixinTypeProject(mixinTypeProject)) {
@@ -475,6 +494,8 @@ function getMixinTypeProject(): Project {
     });
     mixinFiles = new DiskFingerprints();
     mixinUnresolved = new UnresolvedImports();
+    mixinPassStart = true;
+    mixinRefreshed = false;
   }
   return mixinTypeProject;
 }
@@ -483,6 +504,7 @@ function getMixinTypeProject(): Project {
 export function clearMixinTypeProject(): void {
   mixinTypeProject = undefined;
   mixinStale = false;
+  mixinChecker = undefined;
 }
 
 /**
@@ -491,6 +513,68 @@ export function clearMixinTypeProject(): void {
  */
 export function invalidateMixinTypeProject(): void {
   mixinStale = true;
+  mixinPassStart = true;
+}
+
+/**
+ * Whether `file` declares a controller that extends a call, read from its syntax
+ * alone: following a name into another module is discovery's work, in its own
+ * order. A controller this misses (its base is a const imported from elsewhere)
+ * is added when it is asked about, at the cost of one more program.
+ */
+function declaresMixinController(file: SourceFile): boolean {
+  return file.getClasses().some((cls) => {
+    const base = cls.getExtends()?.getExpression();
+    if (!base || !cls.getDecorator('Controller')) return false;
+    const expr = unwrapExpression(base);
+    if (!Node.isIdentifier(expr)) return Node.isCallExpression(expr);
+    const init = file.getVariableDeclaration(expr.getText())?.getInitializer();
+    return init !== undefined && Node.isCallExpression(unwrapExpression(init));
+  });
+}
+
+/** Add every mixin controller discovery holds, so that one program serves them all. */
+function addMixinControllers(project: Project, discovery: Project): void {
+  for (const file of discovery.getSourceFiles()) {
+    if (!declaresMixinController(file)) continue;
+    const path = file.getFilePath();
+    if (!project.getSourceFile(path)) project.addSourceFileAtPathIfExists(path);
+  }
+}
+
+/**
+ * The checker to ask about `cls`: its own, for a program built in this pass.
+ *
+ * How a type prints depends on what its checker saw first: the members of a union
+ * are ordered by when each was created, and equal unions share the alias of the
+ * first. One checker for all controllers would let one controller's types change
+ * how another's print. The program under it is reused whole, so a new checker
+ * costs its own setup and nothing is parsed or resolved again.
+ */
+function mixinCheckerFor(program: ts.Program, cls: Node): ts.TypeChecker {
+  if (mixinRefreshed) return program.getTypeChecker();
+  if (mixinChecker?.program === program && mixinChecker.cls === cls) return mixinChecker.checker;
+  const lib = program.getSourceFiles().find((file) => program.isSourceFileDefaultLibrary(file));
+  const libFolder = dirname(lib?.fileName ?? '');
+  const own = ts.createProgram({
+    rootNames: program.getRootFileNames(),
+    options: program.getCompilerOptions(),
+    oldProgram: program,
+    host: {
+      getSourceFile: (path) => program.getSourceFile(path),
+      getDefaultLibFileName: (options) => join(libFolder, ts.getDefaultLibFileName(options)),
+      getCurrentDirectory: () => program.getCurrentDirectory(),
+      getCanonicalFileName: (path) =>
+        ts.sys.useCaseSensitiveFileNames ? path : path.toLowerCase(),
+      useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
+      getNewLine: () => '\n',
+      fileExists: (path) => program.getSourceFile(path) !== undefined || ts.sys.fileExists(path),
+      readFile: (path) => program.getSourceFile(path)?.text ?? ts.sys.readFile(path),
+      writeFile: () => undefined,
+    },
+  });
+  mixinChecker = { program, cls, checker: own.getTypeChecker() };
+  return mixinChecker.checker;
 }
 
 /**
@@ -511,6 +595,7 @@ function refreshMixinTypeProject(project: Project): boolean {
     const sf = project.getSourceFile(path);
     if (sf?.refreshFromFileSystemSync() !== FileSystemRefreshResult.Updated) return false;
   }
+  mixinRefreshed = true;
   // The next program resolves every failed import again; this also brings the
   // files a changed one now imports into the Project, as adding it did.
   project.resolveSourceFileDependencies();
@@ -537,6 +622,10 @@ export function resolveInstantiatedReturnType(
   if (!className) return undefined;
 
   const project = getMixinTypeProject();
+  if (mixinPassStart) {
+    mixinPassStart = false;
+    addMixinControllers(project, cls.getProject());
+  }
   // Dependency resolution is ON here, so adding the controller pulls in the
   // factory module (and the entity/DTO it references) automatically.
   const sourceFile =
@@ -544,16 +633,47 @@ export function resolveInstantiatedReturnType(
   const typedCls = sourceFile?.getClass(className);
   if (!typedCls) return undefined;
 
-  const prop = typedCls.getType().getProperty(methodName);
+  const program = project.getProgram().compilerObject;
+  let known = mixinReturnTypes.get(program);
+  if (!known) {
+    known = new Map();
+    mixinReturnTypes.set(program, known);
+  }
+  const key = JSON.stringify([filePath, className, methodName]);
+  if (!known.has(key)) {
+    known.set(key, printReturnType(mixinCheckerFor(program, typedCls), typedCls, methodName));
+  }
+  return known.get(key);
+}
+
+/** `methodName`'s return type as seen from `cls`, unwrapped from its Promise. */
+function printReturnType(
+  checker: ts.TypeChecker,
+  cls: ClassDeclaration,
+  methodName: string,
+): string | undefined {
+  const node = cls.compilerNode;
+  const prop = checker
+    .getTypeAtLocation(node)
+    .getProperties()
+    .find((symbol) => symbol.getName() === methodName);
   if (!prop) return undefined;
 
-  const returnType = prop.getTypeAtLocation(typedCls).getCallSignatures()[0]?.getReturnType();
-  if (!returnType) return undefined;
+  const signature = checker.getTypeOfSymbolAtLocation(prop, node).getCallSignatures()[0];
+  if (!signature) return undefined;
+  const returnType = checker.getReturnTypeOfSignature(signature);
 
   const unwrapped =
     returnType.getSymbol()?.getName() === 'Promise'
-      ? (returnType.getTypeArguments()[0] ?? returnType)
+      ? (checker.getTypeArguments(returnType as ts.TypeReference)[0] ?? returnType)
       : returnType;
 
-  return unwrapped.getText(typedCls);
+  return checker.typeToString(unwrapped, node, TYPE_TEXT_FLAGS);
 }
+
+/** What ts-morph's `Type.getText` prints with. */
+const TYPE_TEXT_FLAGS =
+  ts.TypeFormatFlags.UseTypeOfFunction |
+  ts.TypeFormatFlags.NoTruncation |
+  ts.TypeFormatFlags.UseFullyQualifiedType |
+  ts.TypeFormatFlags.WriteTypeArgumentsOfSignature;

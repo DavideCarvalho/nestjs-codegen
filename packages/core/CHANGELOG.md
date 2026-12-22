@@ -1,5 +1,11 @@
 # @dudousxd/nestjs-codegen
 
+## 1.0.1
+
+### Patch Changes
+
+- [#168](https://github.com/DavideCarvalho/nestjs-codegen/pull/168) [`76e5107`](https://github.com/DavideCarvalho/nestjs-codegen/commit/76e510733176cd883f84cf3e98f1ca8c1d80eafe) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - A cold generate, and a watch pass after a file is added or removed, builds far fewer TypeScript programs. Controllers built by a factory (`extends createTableController(Entity)`) now share one program instead of rebuilding it for each controller, and a watch pass that changed nothing they read keeps their response types. Enum members that are literals, or that count up from one, are read from the source instead of through a type checker. The generated files are unchanged.
+
 ## 1.0.0
 
 ### Major Changes

@@ -1,5 +1,11 @@
 # @dudousxd/nestjs-codegen
 
+## 1.0.2
+
+### Patch Changes
+
+- [#188](https://github.com/DavideCarvalho/nestjs-codegen/pull/188) [`834f005`](https://github.com/DavideCarvalho/nestjs-codegen/commit/834f005bed52e9393b5c0e6e91435799643e5219) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Update `ts-morph` to 29. An extension that passes its own `ts-morph` objects to codegen needs `ts-morph` 29 to type-check.
+
 ## 1.0.1
 
 ### Patch Changes

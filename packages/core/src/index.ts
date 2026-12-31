@@ -1,4 +1,4 @@
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 
 export type { ChainModuleRendererOptions } from './adapters/chain-module.js';
 export {
